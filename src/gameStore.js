@@ -1,0 +1,65 @@
+import { createContext } from "preact";
+import { useReducer, useContext } from "preact/hooks";
+
+import { reducers } from "./reducers";
+
+const gameStateVersion = 1;
+const gameStateKey = "gameState";
+
+const defaultGameState = {
+  version: gameStateVersion,
+  scene: "initial",
+  phase: null,
+  matchedCardIndexes: null,
+  score: null,
+  turn: null,
+  board: null,
+  hand: null,
+  deck: null,
+  selectedCardInHandIndex: null,
+  selectedCardOnBoardIndex: null,
+};
+
+const gameStateContext = createContext(defaultGameState);
+export const useGameState = () => useContext(gameStateContext);
+
+const gameDispatchContext = createContext((_) => {});
+export const useGameDispatch = () => useContext(gameDispatchContext);
+
+export const GameStoreProvider = ({ children }) => {
+  const rawGameState = localStorage.getItem(gameStateKey);
+  let parsedGameState;
+  try {
+    parsedGameState = JSON.parse(rawGameState);
+    // TODO Iterate over known Sets converting Arrays to Sets
+    if (parsedGameState?.matchedCardIndexes) {
+      parsedGameState.matchedCardIndexes = new Set(
+        parsedGameState.matchedCardIndexes
+      );
+    }
+  } catch (e) {
+    console.error(e);
+  }
+  const initialGameState =
+    parsedGameState?.version === gameStateVersion
+      ? parsedGameState
+      : defaultGameState;
+  const savingReducers = (state, action) => {
+    const newState = reducers(state, action);
+    const stateToSave = Object.assign({}, newState);
+    // TODO Iterate over known Sets converting Sets to Arrays
+    stateToSave.matchedCardIndexes = Array.from(
+      stateToSave.matchedCardIndexes.values()
+    );
+    localStorage.setItem(gameStateKey, JSON.stringify(stateToSave));
+    return newState;
+  };
+  const [state, dispatch] = useReducer(savingReducers, initialGameState);
+  return (
+    <gameStateContext.Provider value={state}>
+      <gameDispatchContext.Provider value={dispatch}>
+        {children}
+      </gameDispatchContext.Provider>
+    </gameStateContext.Provider>
+  );
+};
