@@ -49,9 +49,13 @@ button {
 .board {
   background: #d3d3d3;
   display: grid;
-  grid-template-columns: 70px 70px 70px 70px 70px;
+  grid-template-columns: repeat(5, 1fr); /* Changed to 1fr for flexibility */
+  grid-template-rows: repeat(5, 1fr);    /* Added for 5 rows */
+  gap: 5px; /* Added gap between cards */
   justify-content: center;
   padding: 20px;
+  position: relative; /* Added for positioning animated cards */
+  overflow: hidden; /* Added to hide cards animating from outside */
 }
 
 .hand {
@@ -68,14 +72,15 @@ button {
   box-shadow: 0 4px 2px rgba(0, 0, 0, 0.25);
   height: 75px;
   line-height: 1;
-  margin: 10px;
+  margin: 10px; /* This margin will need to be accounted for in animations */
   opacity: 1;
   outline: 0 solid rgba(0, 0, 0, 0);
   overflow: hidden;
   position: relative;
-  transition: all 250ms;
-  top: 0;
+  transition: transform 0.3s ease-out, opacity 0.3s ease-out, box-shadow 0.3s ease-out; /* Updated transition properties */
+  /* `top` property will not be used for movement with transform, remove `top: 0;` */
   width: 50px;
+  z-index: 1; /* Default z-index for cards */
 }
 
 .card.modifier {
@@ -88,14 +93,43 @@ button {
 
 .card.selected {
   box-shadow: 0 14px 10px rgba(0, 0, 0, 0.2);
-  top: -10px;
+  transform: translateY(-10px); /* Use transform instead of top */
 }
 
 .card.matched {
-  box-shadow: 0 14px 10px rgba(0, 0, 0, 0.2);
   opacity: 0;
-  top: -10px;
+  transform: scale(0.5); /* Shrink as it fades */
+  z-index: 0; /* Send to back when matched */
+  transition: opacity 0.3s ease-out, transform 0.3s ease-out; /* Specific transition for matched */
 }
+
+/* Animations for falling cards */
+.card--falling {
+  /* translateY is set inline by JS */
+  z-index: 2; /* Bring falling cards to front */
+}
+
+/* Animations for new cards appearing */
+.card--new {
+  opacity: 0;
+  /* Starting position is implicitly handled by JS transformStyle: translateY(-100%)
+     We want it to animate to translateY(0) and fade in. */
+  animation: fadeInFromAbove 0.4s ease-out forwards;
+  animation-delay: 0.3s; /* Delay appearance slightly after falling animation starts */
+  z-index: 2; /* Bring new cards to front */
+}
+
+@keyframes fadeInFromAbove {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%); /* Start 1 grid unit above */
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0); /* End at its normal position */
+  }
+}
+
 
 .card .label {
   font-size: 26px;

@@ -18,6 +18,7 @@ const defaultGameState = {
   deck: null,
   selectedCardInHandIndex: null,
   selectedCardOnBoardIndex: null,
+  pendingAnimations: [], // New property for animation data
 };
 
 const gameStateContext = createContext(defaultGameState);

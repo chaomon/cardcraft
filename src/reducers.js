@@ -4,6 +4,8 @@ import {
   dealRandomCard,
   getCardHistogram,
   getRandomModifierCard,
+  indexToCoords,
+  applyGravityAndDealNewCards, // Import the new helper function
 } from "./helpers";
 import {
   matchingSetLabels,
@@ -56,6 +58,7 @@ export const reducers = (state, action) => {
         matchedCardIndexes: new Set(),
         selectedCardInHandIndex: null,
         selectedCardOnBoardIndex: null,
+        pendingAnimations: [], // Initialize pendingAnimations
       };
     case "selectCardInHand":
       if (state.phase === "select") {
@@ -156,19 +159,35 @@ export const reducers = (state, action) => {
           ...state,
           matchedCardIndexes,
           score: state.score + matchedCardIndexes.size,
-          phase: "deal",
+          phase: matchedCardIndexes.size > 0 ? "gravity" : "deal", // New phase for gravity
+        };
+      }
+      return state;
+    case "gravity": // New case for gravity effect
+      if (state.phase === "gravity") {
+        const boardWithNulls = [...state.board];
+        for (let clearedCardIndex of state.matchedCardIndexes) {
+          boardWithNulls[clearedCardIndex] = null; // Mark cleared cards as null
+        }
+
+        const {
+          newBoard: boardAfterGravityAndNewCards,
+          newDeck: deckAfterGravity,
+          animations: cardsToAnimate,
+        } = applyGravityAndDealNewCards(boardWithNulls, state.deck);
+
+        return {
+          ...state,
+          phase: "deal", // Proceed to deal phase after gravity (or this temporary fill)
+          board: boardAfterGravityAndNewCards,
+          deck: deckAfterGravity,
+          pendingAnimations: cardsToAnimate,
+          // matchedCardIndexes will be cleared in dealCards now.
         };
       }
       return state;
     case "dealCards":
       if (state.phase === "deal") {
-        const boardWithMatchedCardsReplaced = [...state.board];
-        let deckInPlay = [...state.deck];
-        let card;
-        for (let clearedCardIndex of state.matchedCardIndexes) {
-          [card, deckInPlay] = dealRandomCard(deckInPlay);
-          boardWithMatchedCardsReplaced[clearedCardIndex] = card;
-        }
         const handWithAwardedModifierCards = [...state.hand];
         if (state.matchedCardIndexes.size > 0) {
           handWithAwardedModifierCards.push(getRandomModifierCard());
@@ -181,15 +200,19 @@ export const reducers = (state, action) => {
         }
         return {
           ...state,
-          deck: deckInPlay,
-          board: boardWithMatchedCardsReplaced,
           hand: handWithAwardedModifierCards,
-          matchedCardIndexes: new Set(),
+          matchedCardIndexes: new Set(), // Clear matched indexes here
           turn: state.turn + 1,
           phase: "select",
+          pendingAnimations: [], // Clear animations once they are processed by UI
         };
       }
       return state;
+    case "clearAnimations":
+      return {
+        ...state,
+        pendingAnimations: [],
+      };
     case "quitGame":
       return { ...state, scene: "initial" };
     default:

@@ -4,21 +4,36 @@ import {
 } from "./constants";
 
 export const PlayingCard = ({
-  suit,
-  value,
+  // Original props
+  suit, // Now derived from cardData
+  value, // Now derived from cardData
   selected,
   matched,
+  // New animation-related props
+  transformStyle,
+  animationType,
+  cardData, // Contains the actual card {suit, value} and possibly other animation info
+  id, // Unique ID for the DOM element for debugging/targeting
   ...buttonProps
 }) => {
   const selectedClass = selected ? "selected" : "";
-  const matchedClass = matched ? "matched" : "";
+  const matchedClass = matched ? "matched" : ""; // This will likely need animation too, but for now we keep it.
+
+  // Use cardData for rendering, falling back to original suit/value for existing cards not in pendingAnimations
+  const displaySuit = cardData ? cardData.suit : suit;
+  const displayValue = cardData ? cardData.value : value;
+
+  const animationClass = animationType ? `card--${animationType}` : '';
+
   return (
     <button
-      className={`card value-${value} suit-${suit} ${selectedClass} ${matchedClass}`}
+      id={id} // Add id for easier targeting
+      className={`card value-${displayValue} suit-${displaySuit} ${selectedClass} ${matchedClass} ${animationClass}`}
+      style={transformStyle ? { transform: transformStyle } : {}}
       {...buttonProps}
     >
-      <span className="value">{playingCardValueLabels[value]}</span>
-      <span className="suit">{playingCardSuitEmojiLabels[suit]}</span>
+      <span className="value">{playingCardValueLabels[displayValue]}</span>
+      <span className="suit">{playingCardSuitEmojiLabels[displaySuit]}</span>
     </button>
   );
 };
