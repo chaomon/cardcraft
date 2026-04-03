@@ -72,15 +72,14 @@ button {
   box-shadow: 0 4px 2px rgba(0, 0, 0, 0.25);
   height: 75px;
   line-height: 1;
-  margin: 10px; /* This margin will need to be accounted for in animations */
+  margin: 10px;
   opacity: 1;
   outline: 0 solid rgba(0, 0, 0, 0);
   overflow: hidden;
   position: relative;
-  transition: transform 0.3s ease-out, opacity 0.3s ease-out, box-shadow 0.3s ease-out; /* Updated transition properties */
-  /* `top` property will not be used for movement with transform, remove `top: 0;` */
+  transition: opacity 0.3s ease-out, box-shadow 0.3s ease-out, transform 0.3s ease-out;
   width: 50px;
-  z-index: 1; /* Default z-index for cards */
+  z-index: 1;
 }
 
 .card.modifier {
@@ -98,35 +97,41 @@ button {
 
 .card.matched {
   opacity: 0;
-  transform: scale(0.5); /* Shrink as it fades */
-  z-index: 0; /* Send to back when matched */
-  transition: opacity 0.3s ease-out, transform 0.3s ease-out; /* Specific transition for matched */
+  transform: scale(0.5); 
+  z-index: 0;
+  pointer-events: none; /* Can't click matched cards */
 }
 
 /* Animations for falling cards */
-.card--falling {
-  /* translateY is set inline by JS */
-  z-index: 2; /* Bring falling cards to front */
+.card--fall {
+  animation: fallIntoPlace 0.5s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  opacity: 1; /* Stay visible */
+  z-index: 5;
 }
 
 /* Animations for new cards appearing */
 .card--new {
-  opacity: 0;
-  /* Starting position is implicitly handled by JS transformStyle: translateY(-100%)
-     We want it to animate to translateY(0) and fade in. */
-  animation: fadeInFromAbove 0.4s ease-out forwards;
-  animation-delay: 0.3s; /* Delay appearance slightly after falling animation starts */
-  z-index: 2; /* Bring new cards to front */
+  animation: fallIntoPlaceWithFade 0.6s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  opacity: 0; /* Start hidden */
+  z-index: 5;
 }
 
-@keyframes fadeInFromAbove {
+@keyframes fallIntoPlace {
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes fallIntoPlaceWithFade {
   0% {
     opacity: 0;
-    transform: translateY(-100%); /* Start 1 grid unit above */
+  }
+  50% {
+    opacity: 1; /* Fade in halfway through the fall */
   }
   100% {
+    transform: translateY(0);
     opacity: 1;
-    transform: translateY(0); /* End at its normal position */
   }
 }
 

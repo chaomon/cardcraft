@@ -45,8 +45,10 @@ const logMatchingSet = (
 };
 
 export const reducers = (state, action) => {
+  console.warn("REDUCER ACTION:", action.type, "PHASE:", state.phase); // Use warn to avoid stripping
   switch (action.type) {
     case "startGame":
+      console.warn("REDUCER: Starting Game - pendingAnimations initialized");
       return {
         ...state,
         scene: "game",
@@ -165,6 +167,7 @@ export const reducers = (state, action) => {
       return state;
     case "gravity": // New case for gravity effect
       if (state.phase === "gravity") {
+        console.error("REDUCER: ENTERED GRAVITY PHASE"); // Use error for high visibility
         const boardWithNulls = [...state.board];
         for (let clearedCardIndex of state.matchedCardIndexes) {
           boardWithNulls[clearedCardIndex] = null; // Mark cleared cards as null
@@ -176,18 +179,6 @@ export const reducers = (state, action) => {
           animations: cardsToAnimate,
         } = applyGravityAndDealNewCards(boardWithNulls, state.deck);
 
-        return {
-          ...state,
-          phase: "deal", // Proceed to deal phase after gravity (or this temporary fill)
-          board: boardAfterGravityAndNewCards,
-          deck: deckAfterGravity,
-          pendingAnimations: cardsToAnimate,
-          // matchedCardIndexes will be cleared in dealCards now.
-        };
-      }
-      return state;
-    case "dealCards":
-      if (state.phase === "deal") {
         const handWithAwardedModifierCards = [...state.hand];
         if (state.matchedCardIndexes.size > 0) {
           handWithAwardedModifierCards.push(getRandomModifierCard());
@@ -198,13 +189,25 @@ export const reducers = (state, action) => {
         ) {
           handWithAwardedModifierCards.push(getRandomModifierCard());
         }
+
         return {
           ...state,
-          hand: handWithAwardedModifierCards,
-          matchedCardIndexes: new Set(), // Clear matched indexes here
+          phase: "deal",
+          board: boardAfterGravityAndNewCards,
+          deck: deckAfterGravity,
+          hand: handWithAwardedModifierCards, // Award modifiers here now
+          pendingAnimations: cardsToAnimate,
+          matchedCardIndexes: new Set(), // Clear the matching state early
+        };
+      }
+      return state;
+    case "dealCards":
+      if (state.phase === "deal") {
+        return {
+          ...state,
           turn: state.turn + 1,
           phase: "select",
-          pendingAnimations: [], // Clear animations once they are processed by UI
+          pendingAnimations: [],
         };
       }
       return state;
