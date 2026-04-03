@@ -130,6 +130,23 @@ export const reducers = (state, action) => {
         };
       }
       return state;
+    case "devCycleCard": {
+      const { index, prop, direction = 1 } = action.payload;
+      const boardCopy = [...state.board];
+      const cardCopy = { ...boardCopy[index] };
+      cardCopy[prop] += direction;
+      if (cardCopy[prop] >= playingCardPropLengths[prop]) {
+        cardCopy[prop] = 0;
+      } else if (cardCopy[prop] < 0) {
+        cardCopy[prop] = playingCardPropLengths[prop] - 1;
+      }
+      boardCopy[index] = cardCopy;
+      return {
+        ...state,
+        board: boardCopy,
+        phase: "score" // Trigger score check after dev change
+      };
+    }
     case "modifyCard":
       if (
         state.phase === "modify" &&

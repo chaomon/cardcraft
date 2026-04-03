@@ -14,6 +14,14 @@ export const Game = () => {
   const [isAnimating, setIsAnimating] = useState(false);
   const animationTimeoutRef = useRef(null);
 
+  const [isDevMode, setIsDevMode] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('dev') === 'true') {
+      setIsDevMode(true);
+    }
+  }, []);
+
   // Map pendingAnimations for easier lookup by card index
   // Each animation object in pendingAnimations already contains 'to' (row, col)
   const animationMap = useRef({});
@@ -82,6 +90,11 @@ export const Game = () => {
 
   return (
     <div>
+      {isDevMode && (
+        <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "4px 8px", fontWeight: "bold", borderRadius: "4px", zIndex: 1000 }}>
+          DEV MODE ACTIVE
+        </div>
+      )}
       <div className="score">Score {state.score}</div>
       <div className="board">
         {state.board.map((playingCard, i) => {
@@ -117,10 +130,23 @@ export const Game = () => {
                 i === state.secondSelectedCardOnBoardIndex
               }
               matched={state.matchedCardIndexes.has(i)}
-              onClick={() =>
-                !isAnimating &&
-                dispatch({ type: "selectCardOnBoard", payload: { index: i } })
-              }
+              onClick={(e) => {
+                if (isDevMode && e.shiftKey) {
+                  dispatch({ type: "devCycleCard", payload: { index: i, prop: "value", direction: 1 } });
+                  return;
+                }
+                if (isDevMode && e.altKey) {
+                  dispatch({ type: "devCycleCard", payload: { index: i, prop: "suit", direction: 1 } });
+                  return;
+                }
+                if (isDevMode && (e.metaKey || e.ctrlKey)) {
+                  dispatch({ type: "devCycleCard", payload: { index: i, prop: "value", direction: -1 } });
+                  return;
+                }
+                if (!isAnimating) {
+                  dispatch({ type: "selectCardOnBoard", payload: { index: i } })
+                }
+              }}
               // Pass animation props
               {...animationProps}
               // The actual card data for rendering, either from state.board or from animation data if 'new'
