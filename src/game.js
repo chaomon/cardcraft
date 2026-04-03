@@ -9,6 +9,8 @@ export const Game = () => {
   const dispatch = useGameDispatch();
   const state = useGameState();
 
+  console.warn("GAME COMPONENT RENDER:", state.phase, state.pendingAnimations?.length);
+
   const [isAnimating, setIsAnimating] = useState(false);
   const animationTimeoutRef = useRef(null);
 
@@ -55,27 +57,26 @@ export const Game = () => {
 
   // Existing useEffect for game phases
   useEffect(() => {
+    console.warn("PHASE EFFECT: Current Phase =", state.phase);
     let timeout;
     if (state.phase === "modify") {
       timeout = setTimeout(() => dispatch({ type: "modifyCard" }), 500);
-    }
-    if (state.phase === "score") {
+    } else if (state.phase === "score") {
       timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 500);
-    }
-    // No longer need a timeout for "deal" here, as "deal" is triggered after "gravity"
-    // and "gravity" phase now sets up pendingAnimations which will handle the timing.
-    // If state.phase === "deal" and pendingAnimations is empty, it means no sets were found,
-    // or animations are already complete, and we should transition to select.
-    if (state.phase === "deal" && !state.pendingAnimations.length) {
-      // Small delay to ensure state updates propagate if no animations
-      timeout = setTimeout(() => dispatch({ type: "dealCards" }), 50);
-    }
-    if (state.phase === "gravity") {
-        // No explicit timeout needed here, gravity reducer prepares animations
-        // The animation useEffect will pick it up
+    } else if (state.phase === "gravity") {
+      console.error("PHASE EFFECT: TRIGGERING GRAVITY ACTION");
+      timeout = setTimeout(() => dispatch({ type: "gravity" }), 100);
+    } else if (state.phase === "deal") {
+      const hasPendingAnims = !!(state.pendingAnimations && state.pendingAnimations.length > 0);
+      if (!hasPendingAnims) {
+        console.warn("PHASE EFFECT: No pending animations, dealing cards.");
+        timeout = setTimeout(() => dispatch({ type: "dealCards" }), 50);
+      } else {
+        console.warn("PHASE EFFECT: Waiting for animations before dealing.");
+      }
     }
     return () => clearTimeout(timeout);
-  }, [state.phase, state.pendingAnimations.length]); // Add pendingAnimations.length to dependencies
+  }, [state.phase, !!(state.pendingAnimations && state.pendingAnimations.length > 0)]);
 
   return (
     <div>
@@ -88,31 +89,25 @@ export const Game = () => {
           if (cardAnimation) {
             // This card is involved in an animation
             if (cardAnimation.type === 'fall') {
-              // Calculate how many grid units it needs to fall
-              const fallDistance = cardAnimation.to.row - cardAnimation.from.row;
+              // Calculate relative offset: (Old Row - New Row)
+              // If it moved from Row 0 to Row 2, distance is -2.
+              const fallDistance = cardAnimation.from.row - cardAnimation.to.row;
               animationProps = {
-                transformStyle: `translateY(${fallDistance * 100}%)`, // Assuming 100% per grid unit
+                transformStyle: `translateY(${fallDistance * 100}%)`,
                 animationType: 'fall',
-                fromCoords: cardAnimation.from,
-                toCoords: cardAnimation.to,
               };
             } else if (cardAnimation.type === 'new') {
-              // New card appearing from above
+              // New cards always come from above the board
               animationProps = {
-                transformStyle: `translateY(-100%)`, // Start above
+                transformStyle: `translateY(-500%)`, // Start well above the 5x5 grid
                 animationType: 'new',
-                toCoords: cardAnimation.to,
-                // The actual card object might be needed for rendering
-                // if it's different from the one in state.board[i] during animation
-                // For 'new' cards, cardAnimation.card holds the new card data
-                // For 'fall' cards, playingCard holds the card data
               };
             }
           }
 
           return (
             <PlayingCard
-              key={i} // Key is the board position index
+              key={playingCard.id || i} // Tracks the specific card for smooth animations
               suit={playingCard.suit}
               value={playingCard.value}
               selected={i === state.selectedCardOnBoardIndex}
@@ -125,7 +120,7 @@ export const Game = () => {
               {...animationProps}
               // The actual card data for rendering, either from state.board or from animation data if 'new'
               cardData={cardAnimation?.type === 'new' ? cardAnimation.card : playingCard}
-              id={`card-${i}`} // Unique ID for each DOM element
+              id={playingCard.id || `card-${i}`} // Unique ID for each DOM element
             />
           );
         })}

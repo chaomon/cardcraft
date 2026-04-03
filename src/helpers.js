@@ -16,7 +16,11 @@ export const createDeckOfCards = () => {
   const deck = [];
   for (let suit = 0; suit < playingCardPropLengths.suit; suit++) {
     for (let value = 0; value < playingCardPropLengths.value; value++) {
-      deck.push({ suit, value });
+      deck.push({ 
+        suit, 
+        value, 
+        id: `card-${suit}-${value}-${Math.random().toString(36).substr(2, 9)}` 
+      });
     }
   }
   return deck;
@@ -117,19 +121,16 @@ export const applyGravityAndDealNewCards = (board1D, deckInPlay, numCols = 5) =>
 
     // Fill remaining empty slots at the top with new cards
     for (let row = emptyRow; row >= 0; row--) {
-      if (board2D[row][col] === null) {
-        let newCard;
-        [newCard, currentDeck] = dealRandomCard(currentDeck);
-        board2D[row][col] = newCard;
-        animations.push({
-          type: 'new',
-          card: newCard,
-          to: { row, col },
-          // A 'from' position will be implicitly above the board for animation
-          // We can use a unique ID for each card to help with rendering keys later
-          id: `${newCard.suit}-${newCard.value}-${Math.random()}` // temp ID for animation
-        });
-      }
+      let newCard;
+      [newCard, currentDeck] = dealRandomCard(currentDeck);
+      board2D[row][col] = newCard;
+      animations.push({
+        type: 'new',
+        card: newCard,
+        to: { row, col },
+        // A 'from' position will be implicitly above the board for animation
+        id: newCard.id // use the permanent ID for animation tracking
+      });
     }
   }
 
