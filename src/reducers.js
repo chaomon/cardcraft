@@ -133,8 +133,16 @@ export const reducers = (state, action) => {
           const hasFourOfAKind = valueCounts[0] >= 4;
           const hasFullHouse = valueCounts[0] === 3 && valueCounts[1] === 2;
           const hasTwoPair = valueCounts[0] === 2 && valueCounts[1] === 2;
-          const hasStraight =
+          const isNormalStraight =
             valueTypes.length === 5 && valueTypes[0] - valueTypes[4] === 4;
+          const isAceHighStraight =
+            valueTypes.length === 5 &&
+            valueTypes[0] === 12 && // K
+            valueTypes[1] === 11 && // Q
+            valueTypes[2] === 10 && // J
+            valueTypes[3] === 9 && // 10
+            valueTypes[4] === 0; // A
+          const hasStraight = isNormalStraight || isAceHighStraight;
           if (
             hasFlush ||
             hasFourOfAKind ||
