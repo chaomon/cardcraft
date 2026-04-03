@@ -60,6 +60,7 @@ export const reducers = (state, action) => {
         matchedCardIndexes: new Set(),
         selectedCardInHandIndex: null,
         selectedCardOnBoardIndex: null,
+        secondSelectedCardOnBoardIndex: null,
         pendingAnimations: [], // Initialize pendingAnimations
       };
     case "selectCardInHand":
@@ -72,10 +73,60 @@ export const reducers = (state, action) => {
       return state;
     case "selectCardOnBoard":
       if (state.phase === "select" && state.selectedCardInHandIndex !== null) {
+        const modifierCard = state.hand[state.selectedCardInHandIndex];
+        if (modifierCard.type === "swap") {
+          return {
+            ...state,
+            phase: "swap_second_card",
+            selectedCardOnBoardIndex: action.payload.index,
+          };
+        }
         return {
           ...state,
           phase: "modify",
           selectedCardOnBoardIndex: action.payload.index,
+        };
+      }
+      if (
+        state.phase === "swap_second_card" &&
+        state.selectedCardOnBoardIndex !== null
+      ) {
+        if (state.selectedCardOnBoardIndex === action.payload.index) {
+          return state;
+        }
+        return {
+          ...state,
+          phase: "swap",
+          secondSelectedCardOnBoardIndex: action.payload.index,
+        };
+      }
+      return state;
+    case "swapCards":
+      if (
+        state.phase === "swap" &&
+        state.selectedCardOnBoardIndex !== null &&
+        state.secondSelectedCardOnBoardIndex !== null &&
+        state.selectedCardInHandIndex !== null
+      ) {
+        const newBoard = [...state.board];
+        const newHand = [...state.hand];
+
+        const firstCard = newBoard[state.selectedCardOnBoardIndex];
+        const secondCard = newBoard[state.secondSelectedCardOnBoardIndex];
+
+        newBoard[state.selectedCardOnBoardIndex] = secondCard;
+        newBoard[state.secondSelectedCardOnBoardIndex] = firstCard;
+
+        newHand.splice(state.selectedCardInHandIndex, 1);
+
+        return {
+          ...state,
+          phase: "score",
+          board: newBoard,
+          hand: newHand,
+          selectedCardOnBoardIndex: null,
+          secondSelectedCardOnBoardIndex: null,
+          selectedCardInHandIndex: null,
         };
       }
       return state;

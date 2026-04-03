@@ -118,4 +118,9 @@ export const modifierCards = [
     modifyProp: "suit",
     modifyAmount: -1,
   },
+  {
+    title: "swap",
+    label: "⇄",
+    type: "swap",
+  },
 ];

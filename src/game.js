@@ -61,6 +61,8 @@ export const Game = () => {
     let timeout;
     if (state.phase === "modify") {
       timeout = setTimeout(() => dispatch({ type: "modifyCard" }), 500);
+    } else if (state.phase === "swap") {
+      timeout = setTimeout(() => dispatch({ type: "swapCards" }), 500);
     } else if (state.phase === "score") {
       timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 500);
     } else if (state.phase === "gravity") {
@@ -110,7 +112,10 @@ export const Game = () => {
               key={playingCard.id || i} // Tracks the specific card for smooth animations
               suit={playingCard.suit}
               value={playingCard.value}
-              selected={i === state.selectedCardOnBoardIndex}
+              selected={
+                i === state.selectedCardOnBoardIndex ||
+                i === state.secondSelectedCardOnBoardIndex
+              }
               matched={state.matchedCardIndexes.has(i)}
               onClick={() =>
                 !isAnimating &&
