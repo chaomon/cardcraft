@@ -71,6 +71,9 @@ export const Game = () => {
       timeout = setTimeout(() => dispatch({ type: "modifyCard" }), 500);
     } else if (state.phase === "swap") {
       timeout = setTimeout(() => dispatch({ type: "swapCards" }), 500);
+    } else if (state.phase === "swap_animating") {
+      // Wait for the animation (700ms) plus a tiny buffer before scoring
+      timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 750);
     } else if (state.phase === "score") {
       timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 500);
     } else if (state.phase === "gravity") {
@@ -116,6 +119,15 @@ export const Game = () => {
               animationProps = {
                 transformStyle: `translateY(-500%)`, // Start well above the 5x5 grid
                 animationType: 'new',
+              };
+            } else if (cardAnimation.type === 'swap') {
+              // Calculate relative offset: (Old Coords - New Coords)
+              const swapX = cardAnimation.from.col - cardAnimation.to.col;
+              const swapY = cardAnimation.from.row - cardAnimation.to.row;
+              
+              animationProps = {
+                transformStyle: `translate(${swapX * 100}%, ${swapY * 100}%)`,
+                animationType: 'swap',
               };
             }
           }

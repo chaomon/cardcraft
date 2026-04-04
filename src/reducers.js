@@ -114,6 +114,9 @@ export const reducers = (state, action) => {
         const firstCard = newBoard[state.selectedCardOnBoardIndex];
         const secondCard = newBoard[state.secondSelectedCardOnBoardIndex];
 
+        const firstCoords = indexToCoords(state.selectedCardOnBoardIndex);
+        const secondCoords = indexToCoords(state.secondSelectedCardOnBoardIndex);
+
         newBoard[state.selectedCardOnBoardIndex] = secondCard;
         newBoard[state.secondSelectedCardOnBoardIndex] = firstCard;
 
@@ -121,12 +124,16 @@ export const reducers = (state, action) => {
 
         return {
           ...state,
-          phase: "score",
+          phase: "swap_animating",
           board: newBoard,
           hand: newHand,
           selectedCardOnBoardIndex: null,
           secondSelectedCardOnBoardIndex: null,
           selectedCardInHandIndex: null,
+          pendingAnimations: [
+            { type: 'swap', card: firstCard, from: firstCoords, to: secondCoords },
+            { type: 'swap', card: secondCard, from: secondCoords, to: firstCoords }
+          ]
         };
       }
       return state;
