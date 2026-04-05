@@ -1,3 +1,4 @@
+import { useMemo } from "preact/hooks";
 import {
   playingCardSuitEmojiLabels,
   playingCardValueLabels,
@@ -25,11 +26,19 @@ export const PlayingCard = ({
 
   const animationClass = animationType ? `card--${animationType}` : '';
 
+  const rotation = useMemo(() => (Math.random() * 4 - 2).toFixed(2), []);
+  const style = {
+    '--card-rot': `${rotation}deg`,
+  };
+  if (transformStyle) {
+    style.transform = `${transformStyle} rotate(${rotation}deg)`;
+  }
+
   return (
     <button
       id={id} // Add id for easier targeting
       className={`card value-${displayValue} suit-${displaySuit} ${selectedClass} ${matchedClass} ${animationClass}`}
-      style={transformStyle ? { transform: transformStyle } : {}}
+      style={style}
       {...buttonProps}
     >
       <span className="value">{playingCardValueLabels[displayValue]}</span>

@@ -1,12 +1,11 @@
 body {
-  background: #a0a0a0;
+  background: #f4ecd8;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.08'/%3E%3C/svg%3E");
   margin: 0;
 }
 
 * {
-  font-family: -apple-system, BlinkMacSystemFont, avenir next, avenir, segoe ui,
-    helvetica neue, helvetica, Cantarell, Ubuntu, roboto, noto, arial,
-    sans-serif;
+  font-family: 'Permanent Marker', 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', cursive, sans-serif;
 }
 
 button {
@@ -14,7 +13,7 @@ button {
 }
 
 .welcome {
-  background: white;
+  background: transparent;
   align-items: center;
   display: flex;
   height: 100vh;
@@ -38,7 +37,7 @@ button {
 }
 
 .score {
-  background: #d3d3d3;
+  background: transparent;
   font-size: 24px;
   font-weight: bold;
   padding: 20px;
@@ -47,7 +46,7 @@ button {
 }
 
 .board {
-  background: #d3d3d3;
+  background: transparent;
   display: grid;
   grid-template-columns: repeat(5, 1fr); /* Changed to 1fr for flexibility */
   grid-template-rows: repeat(5, 1fr);    /* Added for 5 rows */
@@ -61,17 +60,18 @@ button {
 }
 
 .hand {
-  background: #a0a0a0;
+  background: transparent;
   display: flex;
   justify-content: center;
   padding: 20px;
 }
 
 .card {
-  background: white;
+  background-color: #fdfdfd;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E");
   border: 0 none;
-  border-radius: 5px;
-  box-shadow: 0 4px 2px rgba(0, 0, 0, 0.25);
+  border-radius: 2px 255px 3px 225px / 255px 5px 225px 3px;
+  box-shadow: 1px 1px 0px rgba(0,0,0,0.1), 2px 2px 0px rgba(0,0,0,0.05), 0 4px 5px rgba(0, 0, 0, 0.25);
   height: 75px;
   line-height: 1;
   margin: 10px;
@@ -82,6 +82,7 @@ button {
   transition: opacity 0.3s ease-out, box-shadow 0.3s ease-out, transform 0.3s ease-out;
   width: 50px;
   z-index: 1;
+  transform: rotate(var(--card-rot, 0deg));
 }
 
 .card.modifier {
@@ -94,12 +95,12 @@ button {
 
 .card.selected {
   box-shadow: 0 14px 10px rgba(0, 0, 0, 0.2);
-  transform: translateY(-10px); /* Use transform instead of top */
+  transform: translateY(-10px) rotate(var(--card-rot, 0deg)); /* Use transform instead of top */
 }
 
 .card.matched {
   opacity: 0;
-  transform: scale(0.5); 
+  transform: scale(0.5) rotate(var(--card-rot, 0deg)); 
   z-index: 0;
   pointer-events: none; /* Can't click matched cards */
 }
@@ -120,7 +121,7 @@ button {
 
 @keyframes fallIntoPlace {
   100% {
-    transform: translateY(0);
+    transform: translateY(0) rotate(var(--card-rot, 0deg));
   }
 }
 
@@ -132,7 +133,7 @@ button {
     opacity: 1; /* Fade in halfway through the fall */
   }
   100% {
-    transform: translateY(0);
+    transform: translateY(0) rotate(var(--card-rot, 0deg));
     opacity: 1;
   }
 }
@@ -188,14 +189,20 @@ button {
   position: absolute;
 }
 
-.suit-0,
-.suit-2 {
-  color: black;
+.suit-0 {
+  color: #8B5CF6;
 }
 
-.suit-1,
+.suit-1 {
+  color: #EF4444;
+}
+
+.suit-2 {
+  color: #10B981;
+}
+
 .suit-3 {
-  color: #e01000;
+  color: #3B82F6;
 }
 
 .actions {
