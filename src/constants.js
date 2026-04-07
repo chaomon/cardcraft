@@ -1,7 +1,5 @@
 export const playingCardSuitLabels = ["♠", "♥", "♣", "♦"];
 
-export const playingCardSuitEmojiLabels = ["♠️", "♥️", "♣️", "♦️"];
-
 export const playingCardValueLabels = [
   "A",
   "2",
