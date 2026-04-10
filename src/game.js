@@ -188,6 +188,17 @@ export const Game = () => {
               // The actual card data for rendering, either from state.board or from animation data if 'new'
               cardData={cardAnimation?.type === 'new' ? cardAnimation.card : playingCard}
               id={playingCard.id || `card-${i}`} // Unique ID for each DOM element
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const modifierIndex = e.dataTransfer.getData('text/plain');
+                if (modifierIndex !== '') {
+                  dispatch({
+                    type: "applyModifierFromDrag",
+                    payload: { modifierIndex: parseInt(modifierIndex, 10), boardIndex: i }
+                  });
+                }
+              }}
             />
           );
         })}
@@ -200,6 +211,10 @@ export const Game = () => {
             label={modifierCard.label}
             type={modifierCard.type}
             selected={i === state.selectedCardInHandIndex}
+            draggable={true}
+            onDragStart={(e) => {
+              e.dataTransfer.setData('text/plain', i);
+            }}
             onClick={() =>
               !hasAnims &&
               dispatch({ type: "selectCardInHand", payload: { index: i } })

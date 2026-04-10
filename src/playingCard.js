@@ -21,6 +21,8 @@ export const PlayingCard = ({
   animationType,
   cardData, // Contains the actual card {suit, value} and possibly other animation info
   id, // Unique ID for the DOM element for debugging/targeting
+  onDragOver,
+  onDrop,
   ...buttonProps
 }) => {
   const selectedClass = selected ? "selected" : "";
@@ -45,6 +47,8 @@ export const PlayingCard = ({
       id={id} // Add id for easier targeting
       className={`card value-${displayValue} suit-${displaySuit} ${selectedClass} ${matchedClass} ${animationClass}`}
       style={style}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
       {...buttonProps}
     >
       <span className="value">{playingCardValueLabels[displayValue]}</span>

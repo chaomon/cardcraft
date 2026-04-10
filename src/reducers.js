@@ -153,6 +153,51 @@ export const reducers = (state, action) => {
         phase: "score" // Trigger score check after dev change
       };
     }
+    case "applyModifierFromDrag": {
+      if (state.phase === "select" || state.phase === "modify") {
+        const { modifierIndex, boardIndex } = action.payload;
+        const modifyingCard = state.hand[modifierIndex];
+        
+        if (!modifyingCard) return state;
+
+        if (modifyingCard.type === "swap") {
+          return {
+            ...state,
+            phase: "swap_second_card",
+            selectedCardInHandIndex: modifierIndex,
+            selectedCardOnBoardIndex: boardIndex,
+          };
+        }
+
+        const newBoard = [...state.board];
+        const newHand = [...state.hand];
+        const playingCardCopy = { ...newBoard[boardIndex] };
+        
+        playingCardCopy[modifyingCard.modifyProp] += modifyingCard.modifyAmount;
+        if (
+          playingCardCopy[modifyingCard.modifyProp] >=
+          playingCardPropLengths[modifyingCard.modifyProp]
+        ) {
+          playingCardCopy[modifyingCard.modifyProp] -=
+            playingCardPropLengths[modifyingCard.modifyProp];
+        }
+        if (playingCardCopy[modifyingCard.modifyProp] < 0) {
+          playingCardCopy[modifyingCard.modifyProp] +=
+            playingCardPropLengths[modifyingCard.modifyProp];
+        }
+        newBoard.splice(boardIndex, 1, playingCardCopy);
+        newHand.splice(modifierIndex, 1);
+        return {
+          ...state,
+          phase: "score",
+          board: newBoard,
+          hand: newHand,
+          selectedCardOnBoardIndex: null,
+          selectedCardInHandIndex: null,
+        };
+      }
+      return state;
+    }
     case "modifyCard":
       if (
         state.phase === "modify" &&

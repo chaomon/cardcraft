@@ -5,11 +5,15 @@ export const ModifierCard = ({
   title,
   selected,
   type,
+  draggable,
+  onDragStart,
   ...buttonProps
 }) => (
   <button
     className={`card modifier ${selected ? "selected" : ""}`}
     title={title}
+    draggable={draggable}
+    onDragStart={onDragStart}
     {...buttonProps}
   >
     {type === "rotate-suit" && (
