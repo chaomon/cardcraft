@@ -2,6 +2,8 @@ export const changelogData = [
   {
     week: "Week of April 6th, 2026",
     updates: [
+      "Added drag and drop functionality for applying modifier cards.",
+      "Updated how-to guide with accurate scoring and multiplier details.",
       "Introduced combo system: game will register consecutive matches.",
       "Reversed match history order: latest match is now at the top.",
       "Added 'Changelog' and 'How to Play' modals.",

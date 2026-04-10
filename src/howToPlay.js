@@ -18,7 +18,7 @@ export const HowToPlayModal = () => {
         <div className="modal-body">
           <h3>Game Rules</h3>
           <p>
-            Select modifier cards from your hand and apply them to the board cards.
+            Select modifier cards from your hand and apply them to the board cards. You can click to select or drag and drop modifiers directly onto board cards!
             Match 5-card hands in rows, columns, or diagonals. Swap adjacent cards using the swap modifier.
           </p>
 
@@ -29,18 +29,19 @@ export const HowToPlayModal = () => {
 
           <h3>Scoring</h3>
           <ul className="scoring-table">
-            <li><strong>Royal Flush:</strong> 1000 pts</li>
-            <li><strong>Straight Flush:</strong> 500 pts</li>
-            <li><strong>Four of a Kind:</strong> 250 pts</li>
-            <li><strong>Full House:</strong> 150 pts</li>
-            <li><strong>Flush:</strong> 100 pts</li>
-            <li><strong>Straight:</strong> 75 pts</li>
-            <li><strong>Two Pair:</strong> 50 pts</li>
+            <li><strong>Royal Flush:</strong> 10000 pts</li>
+            <li><strong>Straight Flush:</strong> 6000 pts</li>
+            <li><strong>Four of a Kind:</strong> 3000 pts</li>
+            <li><strong>Full House:</strong> 1000 pts</li>
+            <li><strong>Flush:</strong> 500 pts</li>
+            <li><strong>Straight:</strong> 100 pts</li>
+            <li><strong>Two Pair:</strong> 10 pts</li>
           </ul>
 
           <h3>Combos & Multipliers</h3>
           <p>
-            Making consecutive matches in a single chain increases your multiplier, awarding extra points for each subsequent match.
+            Making consecutive matches in a single chain increases your multiplier, awarding extra points for each subsequent match. 
+            The first set of matches in a turn awards a 1x multiplier. Matches formed by falling cards in the next cascade increase the multiplier by 1 (2x, 3x, etc.). Multiple matches made simultaneously all receive the current cascade's multiplier!
           </p>
         </div>
       </div>
