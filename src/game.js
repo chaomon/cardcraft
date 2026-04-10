@@ -17,6 +17,8 @@ export const Game = () => {
   const animationTimeoutRef = useRef(null);
 
   const [isDevMode, setIsDevMode] = useState(false);
+  const [touchDragIndex, setTouchDragIndex] = useState(null);
+  const [touchPos, setTouchPos] = useState({ x: 0, y: 0 });
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('dev') === 'true') {
@@ -188,6 +190,7 @@ export const Game = () => {
               // The actual card data for rendering, either from state.board or from animation data if 'new'
               cardData={cardAnimation?.type === 'new' ? cardAnimation.card : playingCard}
               id={playingCard.id || `card-${i}`} // Unique ID for each DOM element
+              data-board-index={i}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
@@ -212,8 +215,39 @@ export const Game = () => {
             type={modifierCard.type}
             selected={i === state.selectedCardInHandIndex}
             draggable={true}
+            style={{ touchAction: touchDragIndex === i ? 'none' : 'auto' }}
             onDragStart={(e) => {
               e.dataTransfer.setData('text/plain', i);
+            }}
+            onTouchStart={(e) => {
+              const touch = e.touches[0];
+              setTouchDragIndex(i);
+              setTouchPos({ x: touch.clientX, y: touch.clientY });
+            }}
+            onTouchMove={(e) => {
+              if (touchDragIndex === i) {
+                const touch = e.touches[0];
+                setTouchPos({ x: touch.clientX, y: touch.clientY });
+              }
+            }}
+            onTouchEnd={(e) => {
+              if (touchDragIndex === i) {
+                const touch = e.changedTouches[0];
+                const element = document.elementFromPoint(touch.clientX, touch.clientY);
+                if (element) {
+                  const cardElement = element.closest('[data-board-index]');
+                  if (cardElement) {
+                     const boardIndex = parseInt(cardElement.getAttribute('data-board-index'), 10);
+                     if (!isNaN(boardIndex)) {
+                       dispatch({
+                         type: "applyModifierFromDrag",
+                         payload: { modifierIndex: i, boardIndex }
+                       });
+                     }
+                  }
+                }
+                setTouchDragIndex(null);
+              }
             }}
             onClick={() =>
               !hasAnims &&
@@ -222,6 +256,25 @@ export const Game = () => {
           />
         ))}
       </div>
+      {touchDragIndex !== null && state.hand[touchDragIndex] && (
+        <div
+          style={{
+            position: 'fixed',
+            left: touchPos.x,
+            top: touchPos.y,
+            transform: 'translate(-50%, -50%)',
+            pointerEvents: 'none',
+            zIndex: 1000,
+            opacity: 0.8,
+          }}
+        >
+          <ModifierCard
+            title={state.hand[touchDragIndex].title}
+            label={state.hand[touchDragIndex].label}
+            type={state.hand[touchDragIndex].type}
+          />
+        </div>
+      )}
       <MatchHistory />
       <div className="actions">
         <button
