@@ -2,6 +2,7 @@ export const changelogData = [
   {
     week: "Week of April 6th, 2026",
     updates: [
+      "Capped maximum modifier cards in hand to 6.",
       "Added drag and drop functionality for applying modifier cards.",
       "Updated how-to guide with accurate scoring and multiplier details.",
       "Introduced combo system: game will register consecutive matches.",

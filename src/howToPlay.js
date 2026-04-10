@@ -1,4 +1,5 @@
 import { useGameDispatch } from "./gameStore.js";
+import { maximumHandSize } from "./constants.js";
 
 export const HowToPlayModal = () => {
   const dispatch = useGameDispatch();
@@ -20,6 +21,7 @@ export const HowToPlayModal = () => {
           <p>
             Select modifier cards from your hand and apply them to the board cards. You can click to select or drag and drop modifiers directly onto board cards!
             Match 5-card hands in rows, columns, or diagonals. Swap adjacent cards using the swap modifier.
+            You can hold up to {maximumHandSize} modifier cards at a time.
           </p>
 
           <h3>Objective</h3>

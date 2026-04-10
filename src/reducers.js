@@ -316,7 +316,10 @@ export const reducers = (state, action) => {
         } = applyGravityAndDealNewCards(boardWithNulls, state.deck);
 
         const handWithAwardedModifierCards = [...state.hand];
-        if (state.matchedCardIndexes.size > 0) {
+        if (
+          state.matchedCardIndexes.size > 0 &&
+          handWithAwardedModifierCards.length < maximumHandSize
+        ) {
           handWithAwardedModifierCards.push(getRandomModifierCard());
         }
         if (
