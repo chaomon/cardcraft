@@ -3,6 +3,7 @@ import {
   numCardsInInitialHand,
   numCardsOnBoard,
   playingCardPropLengths,
+  matchingSets,
 } from "./constants";
 
 export const coordsToIndex = (row, col) => row * 5 + col;
@@ -51,13 +52,75 @@ export const dealRandomCard = (deckInPlay) => {
   return [card, deck];
 };
 
+export const getCardHistogram = (cards) =>
+  cards.reduce(
+    (histogram, card) => {
+      if (!histogram.suits[card.suit]) {
+        histogram.suits[card.suit] = 0;
+      }
+      if (!histogram.values[card.value]) {
+        histogram.values[card.value] = 0;
+      }
+      histogram.suits[card.suit] += 1;
+      histogram.values[card.value] += 1;
+      return histogram;
+    },
+    { values: {}, suits: {} }
+  );
+
+export const isHandMatch = (cards) => {
+  const cardHistogram = getCardHistogram(cards);
+  const valueCounts = Object.values(cardHistogram.values).sort((a, b) => b - a);
+  const valueTypes = Object.keys(cardHistogram.values)
+    .map((value) => Number(value))
+    .sort((a, b) => b - a);
+  const suitCounts = Object.values(cardHistogram.suits).sort((a, b) => b - a);
+  const hasFlush = suitCounts[0] === 5;
+  const hasFourOfAKind = valueCounts[0] >= 4;
+  const hasFullHouse = valueCounts[0] === 3 && valueCounts[1] === 2;
+  const hasTwoPair = valueCounts[0] === 2 && valueCounts[1] === 2;
+  const isNormalStraight =
+    valueTypes.length === 5 && valueTypes[0] - valueTypes[4] === 4;
+  const isAceHighStraight =
+    valueTypes.length === 5 &&
+    valueTypes[0] === 12 && // K
+    valueTypes[1] === 11 && // Q
+    valueTypes[2] === 10 && // J
+    valueTypes[3] === 9 && // 10
+    valueTypes[4] === 0; // A
+  const hasStraight = isNormalStraight || isAceHighStraight;
+  return (
+    hasFlush || hasFourOfAKind || hasFullHouse || hasTwoPair || hasStraight
+  );
+};
+
+export const hasAnyMatches = (board) => {
+  for (let i = 0; i < matchingSets.length; i++) {
+    const matchingSet = matchingSets[i];
+    const cards = matchingSet.map((cardIndex) => board[cardIndex]);
+    if (isHandMatch(cards)) {
+      return true;
+    }
+  }
+  return false;
+};
+
 export const dealBoardFromNewDeck = () => {
-  const board = [];
+  let board = [];
   let deck = [];
-  let card;
-  for (let i = 0; i < numCardsOnBoard; i++) {
-    [card, deck] = dealRandomCard(deck);
-    board.push(card);
+  
+  // Try generating a board until it has no matches
+  let attempts = 0;
+  while (attempts < 100) {
+    board = [];
+    deck = shuffleArray(createDeckOfCards());
+    for (let i = 0; i < numCardsOnBoard; i++) {
+      board.push(deck.pop());
+    }
+    if (!hasAnyMatches(board)) {
+      break;
+    }
+    attempts++;
   }
   return { deck, board };
 };
@@ -72,21 +135,6 @@ export const dealInitialHand = () => {
   }
   return hand;
 };
-
-export const getCardHistogram = cards => cards.reduce(
-  (histogram, card) => {
-    if (!histogram.suits[card.suit]) {
-      histogram.suits[card.suit] = 0;
-    }
-    if (!histogram.values[card.value]) {
-      histogram.values[card.value] = 0;
-    }
-    histogram.suits[card.suit] += 1;
-    histogram.values[card.value] += 1;
-    return histogram;
-  },
-  { values: {}, suits: {} }
-);
 
 export const applyGravityAndDealNewCards = (board1D, deckInPlay, numCols = 5) => {
   const animations = [];

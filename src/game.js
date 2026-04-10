@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "preact/hooks"; // Add useState, use
 import { useGameDispatch, useGameState } from "./gameStore.js";
 import { PlayingCard } from "./playingCard";
 import { ModifierCard } from "./modifierCard";
+import { MatchHistory } from "./MatchHistory";
 import { coordsToIndex, indexToCoords } from "./helpers.js"; // Import coordsToIndex, indexToCoords
 
 export const Game = () => {
@@ -11,7 +12,6 @@ export const Game = () => {
 
   console.warn("GAME COMPONENT RENDER:", state.phase, state.pendingAnimations?.length);
 
-  const [isAnimating, setIsAnimating] = useState(false);
   const animationTimeoutRef = useRef(null);
 
   const [isDevMode, setIsDevMode] = useState(false);
@@ -24,7 +24,14 @@ export const Game = () => {
 
   // Map pendingAnimations for easier lookup by card index
   // Each animation object in pendingAnimations already contains 'to' (row, col)
-  const animationMap = useRef({});
+  const hasAnims = !!(state.pendingAnimations && state.pendingAnimations.length > 0);
+  const animationMap = {};
+  if (hasAnims) {
+    state.pendingAnimations.forEach(anim => {
+      const index = coordsToIndex(anim.to.row, anim.to.col);
+      animationMap[index] = anim;
+    });
+  }
 
   useEffect(() => {
     // Clear any previous animation timeout
@@ -32,28 +39,14 @@ export const Game = () => {
       clearTimeout(animationTimeoutRef.current);
     }
 
-    if (state.pendingAnimations && state.pendingAnimations.length > 0) {
-      setIsAnimating(true);
-      // Rebuild animationMap
-      animationMap.current = {};
-      state.pendingAnimations.forEach(anim => {
-        const index = coordsToIndex(anim.to.row, anim.to.col);
-        animationMap.current[index] = anim;
-      });
-
-
+    if (hasAnims) {
       // Determine animation duration.
       // For now, a fixed duration. Will need to be more precise later.
-      const animationDuration = 700; // e.g., 500ms fall + 200ms for new appearance
+      const animationDuration = 550; // Match CSS duration (0.5s) + small buffer
 
       animationTimeoutRef.current = setTimeout(() => {
         dispatch({ type: "clearAnimations" });
-        setIsAnimating(false);
-        animationMap.current = {}; // Clear map after dispatch
       }, animationDuration);
-    } else if (isAnimating) { // If animations just finished (pendingAnimations became empty)
-      setIsAnimating(false);
-      animationMap.current = {}; // Clear map
     }
 
     return () => {
@@ -70,20 +63,33 @@ export const Game = () => {
     if (state.phase === "modify") {
       timeout = setTimeout(() => dispatch({ type: "modifyCard" }), 500);
     } else if (state.phase === "swap") {
-      timeout = setTimeout(() => dispatch({ type: "swapCards" }), 500);
+      timeout = setTimeout(() => dispatch({ type: "swapCards" }), 300); // Reduced delay before starting swap
     } else if (state.phase === "swap_animating") {
-      // Wait for the animation (700ms) plus a tiny buffer before scoring
-      timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 750);
+      const hasPendingAnims = !!(state.pendingAnimations && state.pendingAnimations.length > 0);
+      if (!hasPendingAnims) {
+        console.warn("PHASE EFFECT: No pending animations, scoring board after swap.");
+        timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 10); // Minimal delay
+      } else {
+        console.warn("PHASE EFFECT: Waiting for swap animations.");
+      }
     } else if (state.phase === "score") {
-      timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 500);
+      timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 300); // Reduced delay before scoring
     } else if (state.phase === "gravity") {
       console.error("PHASE EFFECT: TRIGGERING GRAVITY ACTION");
-      timeout = setTimeout(() => dispatch({ type: "gravity" }), 100);
+      timeout = setTimeout(() => dispatch({ type: "gravity" }), 10); // Minimal delay
+    } else if (state.phase === "gravity_animating") {
+      const hasPendingAnims = !!(state.pendingAnimations && state.pendingAnimations.length > 0);
+      if (!hasPendingAnims) {
+        console.warn("PHASE EFFECT: No pending animations, evaluating board after gravity.");
+        timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 10); // Minimal delay
+      } else {
+        console.warn("PHASE EFFECT: Waiting for gravity animations.");
+      }
     } else if (state.phase === "deal") {
       const hasPendingAnims = !!(state.pendingAnimations && state.pendingAnimations.length > 0);
       if (!hasPendingAnims) {
         console.warn("PHASE EFFECT: No pending animations, dealing cards.");
-        timeout = setTimeout(() => dispatch({ type: "dealCards" }), 50);
+        timeout = setTimeout(() => dispatch({ type: "dealCards" }), 10); // Minimal delay
       } else {
         console.warn("PHASE EFFECT: Waiting for animations before dealing.");
       }
@@ -101,7 +107,7 @@ export const Game = () => {
       <div className="score">Score {state.score}</div>
       <div className="board">
         {state.board.map((playingCard, i) => {
-          const cardAnimation = animationMap.current[i];
+          const cardAnimation = animationMap[i];
           let animationProps = {};
 
           if (cardAnimation) {
@@ -155,7 +161,7 @@ export const Game = () => {
                   dispatch({ type: "devCycleCard", payload: { index: i, prop: "value", direction: -1 } });
                   return;
                 }
-                if (!isAnimating) {
+                if (!hasAnims) {
                   dispatch({ type: "selectCardOnBoard", payload: { index: i } })
                 }
               }}
@@ -177,17 +183,18 @@ export const Game = () => {
             type={modifierCard.type}
             selected={i === state.selectedCardInHandIndex}
             onClick={() =>
-              !isAnimating &&
+              !hasAnims &&
               dispatch({ type: "selectCardInHand", payload: { index: i } })
             }
           />
         ))}
       </div>
+      <MatchHistory />
       <div className="actions">
         <button
           className="quit"
           onClick={() => {
-            !isAnimating && dispatch({ type: "quitGame" });
+            !hasAnims && dispatch({ type: "quitGame" });
           }}
         >
           Quit

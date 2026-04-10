@@ -45,6 +45,87 @@ button {
   text-transform: uppercase;
 }
 
+/* Match History Styling */
+.match-history {
+  width: 100%;
+  max-width: 450px;
+  margin: 0 auto 20px;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 20px;
+}
+
+.history-entry {
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  animation: slideInFade 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  border: 1px solid rgba(0,0,0,0.05);
+  backdrop-filter: blur(4px);
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+.hand-name {
+  font-weight: bold;
+}
+
+.combo-badge {
+  background: #FFD700;
+  color: #8B4513;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  margin: 0 4px;
+}
+
+.hand-score {
+  color: #10B981;
+  font-weight: bold;
+}
+
+.mini-cards {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.mini-card {
+  background: #fdfdfd;
+  border-radius: 4px;
+  padding: 2px 4px;
+  font-size: 12px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  border: 1px solid #ddd;
+  font-weight: bold;
+}
+
+@keyframes slideInFade {
+  0% {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .board {
   background: transparent;
   display: grid;
@@ -83,6 +164,7 @@ button {
   width: 50px;
   z-index: 1;
   transform: rotate(var(--card-rot, 0deg));
+  will-change: transform;
 }
 
 .card.modifier {
@@ -119,6 +201,18 @@ button {
   z-index: 5;
 }
 
+/* Animations for swapping cards */
+.card--swap {
+  animation: swapIntoPlace 0.5s ease-out forwards;
+  z-index: 10;
+}
+
+.card--fall,
+.card--new,
+.card--swap {
+  transition: none !important;
+}
+
 @keyframes fallIntoPlace {
   100% {
     transform: translateY(0) rotate(var(--card-rot, 0deg));
@@ -135,6 +229,12 @@ button {
   100% {
     transform: translateY(0) rotate(var(--card-rot, 0deg));
     opacity: 1;
+  }
+}
+
+@keyframes swapIntoPlace {
+  100% {
+    transform: translate(0, 0) rotate(var(--card-rot, 0deg));
   }
 }
 

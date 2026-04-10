@@ -19,6 +19,8 @@ const defaultGameState = {
   selectedCardInHandIndex: null,
   selectedCardOnBoardIndex: null,
   pendingAnimations: [], // New property for animation data
+  matchHistory: [],
+  comboMultiplier: 0,
 };
 
 const gameStateContext = createContext(defaultGameState);

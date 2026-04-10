@@ -3,3 +3,4 @@ node_modules
 /*.log
 size-plugin.json
 .vercel
+.env*.local

@@ -5,7 +5,8 @@ import {
   getCardHistogram,
   getRandomModifierCard,
   indexToCoords,
-  applyGravityAndDealNewCards, // Import the new helper function
+  applyGravityAndDealNewCards,
+  isHandMatch,
 } from "./helpers";
 import {
   matchingSetLabels,
@@ -62,6 +63,8 @@ export const reducers = (state, action) => {
         selectedCardOnBoardIndex: null,
         secondSelectedCardOnBoardIndex: null,
         pendingAnimations: [], // Initialize pendingAnimations
+        matchHistory: [],
+        comboMultiplier: 0,
       };
     case "selectCardInHand":
       if (state.phase === "select") {
@@ -189,42 +192,61 @@ export const reducers = (state, action) => {
       }
       return state;
     case "scoreBoard":
-      if (state.phase === "score") {
+      if (
+        state.phase === "score" ||
+        state.phase === "swap_animating" ||
+        state.phase === "gravity_animating"
+      ) {
         const matchedCardIndexes = new Set();
+        const newHistoryEntries = [];
+        const nextComboMultiplier = state.comboMultiplier + 1;
+        let matchFoundInThisPass = false;
+
         for (let i = 0; i < matchingSets.length; i++) {
           const matchingSet = matchingSets[i];
           const cards = matchingSet.map((cardIndex) => state.board[cardIndex]);
-          const cardHistogram = getCardHistogram(cards);
-          const valueCounts = Object.values(cardHistogram.values).sort(
-            (a, b) => b - a
-          );
-          const valueTypes = Object.keys(cardHistogram.values)
-            .map((value) => Number(value))
-            .sort((a, b) => b - a);
-          const suitCounts = Object.values(cardHistogram.suits).sort(
-            (a, b) => b - a
-          );
-          const hasFlush = suitCounts[0] === 5;
-          const hasFourOfAKind = valueCounts[0] >= 4;
-          const hasFullHouse = valueCounts[0] === 3 && valueCounts[1] === 2;
-          const hasTwoPair = valueCounts[0] === 2 && valueCounts[1] === 2;
-          const isNormalStraight =
-            valueTypes.length === 5 && valueTypes[0] - valueTypes[4] === 4;
-          const isAceHighStraight =
-            valueTypes.length === 5 &&
-            valueTypes[0] === 12 && // K
-            valueTypes[1] === 11 && // Q
-            valueTypes[2] === 10 && // J
-            valueTypes[3] === 9 && // 10
-            valueTypes[4] === 0; // A
-          const hasStraight = isNormalStraight || isAceHighStraight;
-          if (
-            hasFlush ||
-            hasFourOfAKind ||
-            hasFullHouse ||
-            hasTwoPair ||
-            hasStraight
-          ) {
+
+          if (isHandMatch(cards)) {
+            matchFoundInThisPass = true;
+            const cardHistogram = getCardHistogram(cards);
+            const valueCounts = Object.values(cardHistogram.values).sort(
+              (a, b) => b - a
+            );
+            const valueTypes = Object.keys(cardHistogram.values)
+              .map((value) => Number(value))
+              .sort((a, b) => b - a);
+            const suitCounts = Object.values(cardHistogram.suits).sort(
+              (a, b) => b - a
+            );
+            const hasFlush = suitCounts[0] === 5;
+            const hasFourOfAKind = valueCounts[0] >= 4;
+            const hasFullHouse = valueCounts[0] === 3 && valueCounts[1] === 2;
+            const hasTwoPair = valueCounts[0] === 2 && valueCounts[1] === 2;
+            const isNormalStraight =
+              valueTypes.length === 5 && valueTypes[0] - valueTypes[4] === 4;
+            const isAceHighStraight =
+              valueTypes.length === 5 &&
+              valueTypes[0] === 12 &&
+              valueTypes[1] === 11 &&
+              valueTypes[2] === 10 &&
+              valueTypes[3] === 9 &&
+              valueTypes[4] === 0;
+            const hasStraight = isNormalStraight || isAceHighStraight;
+
+            const handName = (hasFlush && "Flush") ||
+              (hasFourOfAKind && "Four-of-a-kind") ||
+              (hasFullHouse && "Full House") ||
+              (hasTwoPair && "Two Pair") ||
+              (hasStraight && "Straight") || "Match";
+
+            newHistoryEntries.push({
+              id: Date.now() + Math.random(),
+              name: handName,
+              score: 5 * nextComboMultiplier,
+              multiplier: nextComboMultiplier,
+              cards: cards,
+            });
+
             logMatchingSet(
               state.turn,
               i,
@@ -240,10 +262,17 @@ export const reducers = (state, action) => {
             }
           }
         }
+        
+        const nextHistory = matchFoundInThisPass 
+          ? [...(state.matchHistory || []), ...newHistoryEntries].slice(-5)
+          : state.matchHistory || [];
+
         return {
           ...state,
           matchedCardIndexes,
-          score: state.score + matchedCardIndexes.size,
+          matchHistory: nextHistory,
+          comboMultiplier: matchFoundInThisPass ? nextComboMultiplier : 0,
+          score: state.score + matchedCardIndexes.size * (matchFoundInThisPass ? nextComboMultiplier : 1),
           phase: matchedCardIndexes.size > 0 ? "gravity" : "deal", // New phase for gravity
         };
       }
@@ -275,7 +304,7 @@ export const reducers = (state, action) => {
 
         return {
           ...state,
-          phase: "deal",
+          phase: "gravity_animating",
           board: boardAfterGravityAndNewCards,
           deck: deckAfterGravity,
           hand: handWithAwardedModifierCards, // Award modifiers here now
