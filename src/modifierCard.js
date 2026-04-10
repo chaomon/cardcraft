@@ -1,4 +1,4 @@
-import { playingCardSuitLabels } from "./constants";
+import { suitShapes } from "./icons.js";
 
 export const ModifierCard = ({
   label,
@@ -18,8 +18,8 @@ export const ModifierCard = ({
   >
     {type === "rotate-suit" && (
       <span className="suit-corners">
-        {playingCardSuitLabels.map((suit, i) => (
-          <span className={`suit-${i}`}>{suit}</span>
+        {suitShapes.map((suitShape, i) => (
+          <span key={i} className={`suit-${i}`}>{suitShape}</span>
         ))}
       </span>
     )}

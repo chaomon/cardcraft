@@ -1,5 +1,6 @@
 import { useGameState } from "./gameStore.js";
-import { playingCardSuitLabels, playingCardValueLabels } from "./constants.js";
+import { playingCardValueLabels } from "./constants.js";
+import { suitShapes } from "./icons.js";
 
 export const MatchHistory = () => {
   const state = useGameState();
@@ -24,7 +25,7 @@ export const MatchHistory = () => {
               {entry.cards.map((card, idx) => (
                 <span key={idx} className={`mini-card suit-${card.suit}`}>
                   {playingCardValueLabels[card.value]}
-                  {playingCardSuitLabels[card.suit]}
+                  <span className="suit-icon">{suitShapes[card.suit]}</span>
                 </span>
               ))}
             </div>
