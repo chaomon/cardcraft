@@ -1,3 +1,13 @@
+export const handScores = {
+  TWO_PAIR: 10,
+  STRAIGHT: 100,
+  FLUSH: 500,
+  FULL_HOUSE: 1000,
+  FOUR_OF_A_KIND: 3000,
+  STRAIGHT_FLUSH: 6000,
+  ROYAL_FLUSH: 10000,
+};
+
 export const playingCardSuitLabels = ["♠", "♥", "♣", "♦"];
 
 export const playingCardValueLabels = [

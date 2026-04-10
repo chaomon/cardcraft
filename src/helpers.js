@@ -68,17 +68,19 @@ export const getCardHistogram = (cards) =>
     { values: {}, suits: {} }
   );
 
-export const isHandMatch = (cards) => {
+export const evaluateHand = (cards) => {
   const cardHistogram = getCardHistogram(cards);
   const valueCounts = Object.values(cardHistogram.values).sort((a, b) => b - a);
   const valueTypes = Object.keys(cardHistogram.values)
     .map((value) => Number(value))
     .sort((a, b) => b - a);
   const suitCounts = Object.values(cardHistogram.suits).sort((a, b) => b - a);
+  
   const hasFlush = suitCounts[0] === 5;
   const hasFourOfAKind = valueCounts[0] >= 4;
   const hasFullHouse = valueCounts[0] === 3 && valueCounts[1] === 2;
   const hasTwoPair = valueCounts[0] === 2 && valueCounts[1] === 2;
+  
   const isNormalStraight =
     valueTypes.length === 5 && valueTypes[0] - valueTypes[4] === 4;
   const isAceHighStraight =
@@ -89,10 +91,23 @@ export const isHandMatch = (cards) => {
     valueTypes[3] === 9 && // 10
     valueTypes[4] === 0; // A
   const hasStraight = isNormalStraight || isAceHighStraight;
-  return (
-    hasFlush || hasFourOfAKind || hasFullHouse || hasTwoPair || hasStraight
-  );
+  
+  const hasStraightFlush = hasStraight && hasFlush;
+  const hasRoyalFlush = isAceHighStraight && hasFlush;
+
+  return {
+    hasRoyalFlush,
+    hasStraightFlush,
+    hasFourOfAKind,
+    hasFullHouse,
+    hasFlush,
+    hasStraight,
+    hasTwoPair,
+    isMatch: hasFlush || hasFourOfAKind || hasFullHouse || hasTwoPair || hasStraight
+  };
 };
+
+export const isHandMatch = (cards) => evaluateHand(cards).isMatch;
 
 export const hasAnyMatches = (board) => {
   for (let i = 0; i < matchingSets.length; i++) {

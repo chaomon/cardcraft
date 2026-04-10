@@ -4,6 +4,8 @@ import { useGameDispatch, useGameState } from "./gameStore.js";
 import { PlayingCard } from "./playingCard";
 import { ModifierCard } from "./modifierCard";
 import { MatchHistory } from "./MatchHistory";
+import { ChangelogModal } from "./ChangelogModal";
+import { HowToPlayModal } from "./howToPlay";
 import { coordsToIndex, indexToCoords } from "./helpers.js"; // Import coordsToIndex, indexToCoords
 
 export const Game = () => {
@@ -99,6 +101,22 @@ export const Game = () => {
 
   return (
     <div>
+      <div className="top-right-actions">
+        <button 
+          className="icon-button" 
+          onClick={() => dispatch({ type: "toggleChangelog" })}
+          title="Changelog"
+        >
+          📜
+        </button>
+        <button 
+          className="icon-button" 
+          onClick={() => dispatch({ type: "toggleHowToPlay" })}
+          title="How to Play"
+        >
+          ?
+        </button>
+      </div>
       {isDevMode && (
         <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "4px 8px", fontWeight: "bold", borderRadius: "4px", zIndex: 1000 }}>
           DEV MODE ACTIVE
@@ -200,6 +218,8 @@ export const Game = () => {
           Quit
         </button>
       </div>
+      {state.isChangelogOpen && <ChangelogModal />}
+      {state.isHowToPlayOpen && <HowToPlayModal />}
     </div>
   );
 };
