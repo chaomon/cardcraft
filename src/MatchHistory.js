@@ -4,13 +4,14 @@ import { playingCardSuitLabels, playingCardValueLabels } from "./constants.js";
 export const MatchHistory = () => {
   const state = useGameState();
   const history = state.matchHistory || [];
+  const reversedHistory = [...history].reverse();
 
   if (history.length === 0) return null;
 
   return (
     <div className="match-history">
       <div className="history-list">
-        {history.map((entry) => (
+        {reversedHistory.map((entry) => (
           <div key={entry.id} className="history-entry">
             <div className="history-header">
               <span className="hand-name">{entry.name}</span>
