@@ -7,6 +7,7 @@ import { MatchHistory } from "./MatchHistory";
 import { ChangelogModal } from "./ChangelogModal";
 import { HowToPlayModal } from "./howToPlay";
 import { GameOverModal } from "./GameOverModal";
+import { StatsModal } from "./StatsModal";
 import { coordsToIndex, indexToCoords } from "./helpers.js"; // Import coordsToIndex, indexToCoords
 
 export const Game = () => {
@@ -105,6 +106,13 @@ export const Game = () => {
   return (
     <div>
       <div className="top-right-actions">
+        <button 
+          className="icon-button" 
+          onClick={() => dispatch({ type: "toggleStats" })}
+          title="Statistics"
+        >
+          📊
+        </button>
         <button 
           className="icon-button" 
           onClick={() => dispatch({ type: "toggleChangelog" })}
@@ -295,6 +303,7 @@ export const Game = () => {
       {state.isChangelogOpen && <ChangelogModal />}
       {state.isHowToPlayOpen && <HowToPlayModal />}
       <GameOverModal />
+      <StatsModal />
     </div>
   );
 };

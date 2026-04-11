@@ -22,6 +22,15 @@ const defaultGameState = {
   pendingAnimations: [], // New property for animation data
   matchHistory: [],
   comboMultiplier: 0,
+  currentTurnScore: 0,
+  stats: {
+    longestCombo: 0,
+    highestScoringTurn: 0,
+    best5CardMatch: null,
+    best5CardMatchScore: 0,
+    totalCardsUsed: 0,
+    totalGamesPlayed: 0,
+  },
 };
 
 const gameStateContext = createContext(defaultGameState);

@@ -41,6 +41,17 @@ const logMatchingSet = (
 
 export const reducers = (state, action) => {
   console.warn("REDUCER ACTION:", action.type, "PHASE:", state.phase); // Use warn to avoid stripping
+  
+  const stats = state.stats || {
+    longestCombo: 0,
+    highestScoringTurn: 0,
+    best5CardMatch: null,
+    best5CardMatchScore: 0,
+    totalCardsUsed: 0,
+    totalGamesPlayed: 0,
+  };
+  const currentTurnScore = state.currentTurnScore || 0;
+
   switch (action.type) {
     case "startGame":
       console.warn("REDUCER: Starting Game - pendingAnimations initialized");
@@ -59,8 +70,14 @@ export const reducers = (state, action) => {
         pendingAnimations: [], // Initialize pendingAnimations
         matchHistory: [],
         comboMultiplier: 0,
+        currentTurnScore: 0,
+        stats: {
+          ...stats,
+          totalGamesPlayed: stats.totalGamesPlayed + 1,
+        },
         isChangelogOpen: false,
         isHowToPlayOpen: false,
+        isStatsOpen: false,
       };
     case "selectCardInHand":
       if (state.phase === "select") {
@@ -243,6 +260,9 @@ export const reducers = (state, action) => {
         const nextComboMultiplier = state.comboMultiplier + 1;
         let matchFoundInThisPass = false;
         let passScore = 0;
+        
+        let bestMatchName = stats.best5CardMatch;
+        let bestMatchScore = stats.best5CardMatchScore;
 
         for (let i = 0; i < matchingSets.length; i++) {
           const matchingSet = matchingSets[i];
@@ -263,6 +283,11 @@ export const reducers = (state, action) => {
             else if (evaluation.hasFlush) { handName = "Flush"; baseScore = handScores.FLUSH; }
             else if (evaluation.hasStraight) { handName = "Straight"; baseScore = handScores.STRAIGHT; }
             else if (evaluation.hasTwoPair) { handName = "Two Pair"; baseScore = handScores.TWO_PAIR; }
+
+            if (baseScore > bestMatchScore) {
+              bestMatchScore = baseScore;
+              bestMatchName = handName;
+            }
 
             const entryScore = baseScore * nextComboMultiplier;
             passScore += entryScore;
@@ -291,6 +316,14 @@ export const reducers = (state, action) => {
           ? [...(state.matchHistory || []), ...newHistoryEntries].slice(-5)
           : state.matchHistory || [];
 
+        const newStats = {
+          ...stats,
+          longestCombo: Math.max(stats.longestCombo, matchFoundInThisPass ? nextComboMultiplier : 0),
+          best5CardMatch: bestMatchName,
+          best5CardMatchScore: bestMatchScore,
+          totalCardsUsed: stats.totalCardsUsed + matchedCardIndexes.size,
+        };
+
         return {
           ...state,
           matchedCardIndexes,
@@ -299,6 +332,8 @@ export const reducers = (state, action) => {
           score: state.score + passScore,
           highScore: Math.max(state.highScore || 0, state.score + passScore),
           phase: matchedCardIndexes.size > 0 ? "gravity" : (state.hand.length === 0 ? "game_over" : "deal"), // New phase for game_over or gravity/deal
+          stats: newStats,
+          currentTurnScore: currentTurnScore + passScore,
         };
       }
       return state;
@@ -348,6 +383,11 @@ export const reducers = (state, action) => {
           turn: state.turn + 1,
           phase: "select",
           pendingAnimations: [],
+          stats: {
+            ...stats,
+            highestScoringTurn: Math.max(stats.highestScoringTurn, currentTurnScore),
+          },
+          currentTurnScore: 0,
         };
       }
       return state;
@@ -365,6 +405,11 @@ export const reducers = (state, action) => {
       return {
         ...state,
         isHowToPlayOpen: !state.isHowToPlayOpen,
+      };
+    case "toggleStats":
+      return {
+        ...state,
+        isStatsOpen: !state.isStatsOpen,
       };
     case "quitGame":
       return { ...state, scene: "initial" };
