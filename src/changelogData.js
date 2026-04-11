@@ -2,6 +2,7 @@ export const changelogData = [
   {
     week: "Week of April 6th, 2026",
     updates: [
+      "Standardized game font to a clean sans-serif across all platforms to improve readability and fix cursive rendering issues on Android.",
       "Enhanced match animations with glow, zoom, and improved gravity physics.",
       "Fixed an issue where dragging modifier cards on touch devices caused the screen to scroll.",
       "Added 'Statistics' modal to track historical performance and personal bests.",
