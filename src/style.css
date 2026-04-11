@@ -74,6 +74,13 @@ button {
   pointer-events: none;
 }
 
+.hud-left {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-items: flex-start;
+}
+
 .score-paper {
   background: #fff;
   border: 1px solid #ddd;
@@ -115,9 +122,6 @@ button {
   padding: 10px 15px;
   box-shadow: 2px 2px 8px rgba(0,0,0,0.2);
   transform: rotate(3deg);
-  position: absolute;
-  top: 100px;
-  left: 40px;
 }
 
 .turn-text {
@@ -164,6 +168,8 @@ button {
   font-family: 'Courier New', Courier, monospace;
   opacity: 0.8;
   font-size: 18px;
+  margin-top: 50px;
+  margin-right: 10px;
 }
 
 /* Match History Styling */
@@ -315,12 +321,13 @@ button {
     0% 50%
   );
   border-radius: 2px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease, filter 0.2s ease;
+  filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.2));
 }
 
 .card.modifier:hover, .card.modifier:active {
   transform: translateY(-8px) scale(1.05) rotate(-3deg);
-  box-shadow: 4px 10px 15px rgba(0,0,0,0.3);
+  filter: drop-shadow(4px 8px 12px rgba(0,0,0,0.3));
   z-index: 20;
 }
 
