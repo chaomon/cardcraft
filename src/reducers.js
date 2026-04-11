@@ -331,14 +331,14 @@ export const reducers = (state, action) => {
           comboMultiplier: matchFoundInThisPass ? nextComboMultiplier : 0,
           score: state.score + passScore,
           highScore: Math.max(state.highScore || 0, state.score + passScore),
-          phase: matchedCardIndexes.size > 0 ? "gravity" : (state.hand.length === 0 ? "game_over" : "deal"), // New phase for game_over or gravity/deal
+          phase: matchedCardIndexes.size > 0 ? "match_animating" : (state.hand.length === 0 ? "game_over" : "deal"), // New phase for game_over or gravity/deal
           stats: newStats,
           currentTurnScore: currentTurnScore + passScore,
         };
       }
       return state;
     case "gravity": // New case for gravity effect
-      if (state.phase === "gravity") {
+      if (state.phase === "match_animating") {
         console.error("REDUCER: ENTERED GRAVITY PHASE"); // Use error for high visibility
         const boardWithNulls = [...state.board];
         for (let clearedCardIndex of state.matchedCardIndexes) {

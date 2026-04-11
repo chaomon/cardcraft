@@ -9,6 +9,7 @@ import { HowToPlayModal } from "./howToPlay";
 import { GameOverModal } from "./GameOverModal";
 import { StatsModal } from "./StatsModal";
 import { coordsToIndex, indexToCoords } from "./helpers.js"; // Import coordsToIndex, indexToCoords
+import { animationConfig } from "./animationConfig.js";
 
 export const Game = () => {
   const dispatch = useGameDispatch();
@@ -47,8 +48,10 @@ export const Game = () => {
 
     if (hasAnims) {
       // Determine animation duration.
-      // For now, a fixed duration. Will need to be more precise later.
-      const animationDuration = 550; // Match CSS duration (0.5s) + small buffer
+      let animationDuration = 550; // Match CSS duration (0.5s) + small buffer
+      if (state.phase === "gravity_animating") {
+        animationDuration = animationConfig.gravityFallDuration + 50;
+      }
 
       animationTimeoutRef.current = setTimeout(() => {
         dispatch({ type: "clearAnimations" });
@@ -80,9 +83,9 @@ export const Game = () => {
       }
     } else if (state.phase === "score") {
       timeout = setTimeout(() => dispatch({ type: "scoreBoard" }), 300); // Reduced delay before scoring
-    } else if (state.phase === "gravity") {
-      console.error("PHASE EFFECT: TRIGGERING GRAVITY ACTION");
-      timeout = setTimeout(() => dispatch({ type: "gravity" }), 10); // Minimal delay
+    } else if (state.phase === "match_animating") {
+      console.warn("PHASE EFFECT: Match animating, waiting for glow to finish before gravity.");
+      timeout = setTimeout(() => dispatch({ type: "gravity" }), animationConfig.matchHighlightDuration + animationConfig.gravityAnticipationDelay);
     } else if (state.phase === "gravity_animating") {
       const hasPendingAnims = !!(state.pendingAnimations && state.pendingAnimations.length > 0);
       if (!hasPendingAnims) {

@@ -4,6 +4,7 @@ import {
 } from "./constants";
 
 import { suitShapes } from "./icons.js";
+import { animationConfig } from "./animationConfig.js";
 
 export const PlayingCard = ({
   // Original props
@@ -33,6 +34,20 @@ export const PlayingCard = ({
   const style = {
     '--card-rot': `${rotation}deg`,
   };
+
+  if (matched) {
+    style['--match-color'] = animationConfig.matchHighlightColor;
+    style['--match-scale'] = animationConfig.matchZoomScale;
+    style.transition = `all ${animationConfig.matchHighlightDuration}ms ease-out`;
+  }
+
+  if (animationType === 'fall' || animationType === 'new') {
+    style['--fall-duration'] = `${animationConfig.gravityFallDuration}ms`;
+  }
+  if (animationType === 'new') {
+    style['--new-card-opacity'] = animationConfig.gravityNewCardOpacity;
+  }
+
   if (transformStyle) {
     style.transform = `${transformStyle} rotate(${rotation}deg)`;
   }

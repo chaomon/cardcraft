@@ -236,23 +236,23 @@ button {
 }
 
 .card.matched {
-  opacity: 0;
-  transform: scale(0.5) rotate(var(--card-rot, 0deg)); 
-  z-index: 0;
+  box-shadow: 0 0 15px var(--match-color, #FFD700);
+  transform: scale(var(--match-scale, 1.05)) rotate(var(--card-rot, 0deg));
+  z-index: 10;
   pointer-events: none; /* Can't click matched cards */
 }
 
 /* Animations for falling cards */
 .card--fall {
-  animation: fallIntoPlace 0.5s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  animation: fallIntoPlace var(--fall-duration, 0.6s) cubic-bezier(0.55, 0, 1, 0.45) forwards;
   opacity: 1; /* Stay visible */
   z-index: 5;
 }
 
 /* Animations for new cards appearing */
 .card--new {
-  animation: fallIntoPlaceWithFade 0.6s cubic-bezier(0.55, 0, 1, 0.45) forwards;
-  opacity: 0; /* Start hidden */
+  animation: fallIntoPlace var(--fall-duration, 0.6s) cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  opacity: var(--new-card-opacity, 1);
   z-index: 5;
 }
 
@@ -271,19 +271,6 @@ button {
 @keyframes fallIntoPlace {
   100% {
     transform: translateY(0) rotate(var(--card-rot, 0deg));
-  }
-}
-
-@keyframes fallIntoPlaceWithFade {
-  0% {
-    opacity: 0;
-  }
-  50% {
-    opacity: 1; /* Fade in halfway through the fall */
-  }
-  100% {
-    transform: translateY(0) rotate(var(--card-rot, 0deg));
-    opacity: 1;
   }
 }
 

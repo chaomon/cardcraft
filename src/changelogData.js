@@ -2,6 +2,7 @@ export const changelogData = [
   {
     week: "Week of April 6th, 2026",
     updates: [
+      "Enhanced match animations with glow, zoom, and improved gravity physics.",
       "Fixed an issue where dragging modifier cards on touch devices caused the screen to scroll.",
       "Added 'Statistics' modal to track historical performance and personal bests.",
       "Added 'Game Over' modal when no modifiers and no matches remain.",
