@@ -2,6 +2,7 @@ export const changelogData = [
   {
     week: "Week of April 6th, 2026",
     updates: [
+      "Implemented high score persistence and display.",
       "Added touch support for dragging and dropping modifier cards on mobile devices.",
       "Standardized suit icons across all card types for a consistent visual style.",
       "Capped maximum modifier cards in hand to 6.",

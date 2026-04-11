@@ -124,7 +124,12 @@ export const Game = () => {
           DEV MODE ACTIVE
         </div>
       )}
-      <div className="score">Score {state.score}</div>
+      <div className="score-container">
+        <div className="score">Score {state.score}</div>
+        <div className="high-score" title="Best Score">
+          ⭐ Best {state.highScore || 0}
+        </div>
+      </div>
       <div className="board">
         {state.board.map((playingCard, i) => {
           const cardAnimation = animationMap[i];

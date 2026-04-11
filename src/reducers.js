@@ -297,6 +297,7 @@ export const reducers = (state, action) => {
           matchHistory: nextHistory,
           comboMultiplier: matchFoundInThisPass ? nextComboMultiplier : 0,
           score: state.score + passScore,
+          highScore: Math.max(state.highScore || 0, state.score + passScore),
           phase: matchedCardIndexes.size > 0 ? "gravity" : "deal", // New phase for gravity
         };
       }

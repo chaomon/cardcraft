@@ -12,6 +12,7 @@ const defaultGameState = {
   phase: null,
   matchedCardIndexes: null,
   score: null,
+  highScore: 0,
   turn: null,
   board: null,
   hand: null,
