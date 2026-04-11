@@ -22,6 +22,7 @@ export const Game = () => {
   const [isDevMode, setIsDevMode] = useState(false);
   const [touchDragIndex, setTouchDragIndex] = useState(null);
   const [touchPos, setTouchPos] = useState({ x: 0, y: 0 });
+  const [touchStartPos, setTouchStartPos] = useState({ x: 0, y: 0 });
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('dev') === 'true') {
@@ -241,33 +242,49 @@ export const Game = () => {
               const touch = e.touches[0];
               setTouchDragIndex(i);
               setTouchPos({ x: touch.clientX, y: touch.clientY });
+              setTouchStartPos({ x: touch.clientX, y: touch.clientY });
             }}
             onTouchMove={(e) => {
               if (touchDragIndex === i) {
-                if (e.cancelable) {
-                  e.preventDefault();
-                }
                 const touch = e.touches[0];
+                const dx = touch.clientX - touchStartPos.x;
+                const dy = touch.clientY - touchStartPos.y;
+                if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+                  if (e.cancelable) {
+                    e.preventDefault();
+                  }
+                }
                 setTouchPos({ x: touch.clientX, y: touch.clientY });
               }
             }}
             onTouchEnd={(e) => {
               if (touchDragIndex === i) {
-                if (e.cancelable) {
+                const touch = e.changedTouches[0];
+                const dx = touch.clientX - touchStartPos.x;
+                const dy = touch.clientY - touchStartPos.y;
+                const isTap = Math.abs(dx) <= 10 && Math.abs(dy) <= 10;
+
+                if (!isTap && e.cancelable) {
                   e.preventDefault();
                 }
-                const touch = e.changedTouches[0];
-                const element = document.elementFromPoint(touch.clientX, touch.clientY);
-                if (element) {
-                  const cardElement = element.closest('[data-board-index]');
-                  if (cardElement) {
-                     const boardIndex = parseInt(cardElement.getAttribute('data-board-index'), 10);
-                     if (!isNaN(boardIndex)) {
-                       dispatch({
-                         type: "applyModifierFromDrag",
-                         payload: { modifierIndex: i, boardIndex }
-                       });
-                     }
+
+                if (isTap) {
+                  if (!hasAnims) {
+                    dispatch({ type: "selectCardInHand", payload: { index: i } });
+                  }
+                } else {
+                  const element = document.elementFromPoint(touch.clientX, touch.clientY);
+                  if (element) {
+                    const cardElement = element.closest('[data-board-index]');
+                    if (cardElement) {
+                       const boardIndex = parseInt(cardElement.getAttribute('data-board-index'), 10);
+                       if (!isNaN(boardIndex)) {
+                         dispatch({
+                           type: "applyModifierFromDrag",
+                           payload: { modifierIndex: i, boardIndex }
+                         });
+                       }
+                    }
                   }
                 }
                 setTouchDragIndex(null);
@@ -281,6 +298,8 @@ export const Game = () => {
         ))}
       </div>
       {touchDragIndex !== null && state.hand[touchDragIndex] && (
+        Math.abs(touchPos.x - touchStartPos.x) > 10 || Math.abs(touchPos.y - touchStartPos.y) > 10
+      ) && (
         <div
           style={{
             position: 'fixed',
