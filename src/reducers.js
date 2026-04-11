@@ -80,6 +80,15 @@ export const reducers = (state, action) => {
         isStatsOpen: false,
       };
     case "selectCardInHand":
+      if (state.selectedCardInHandIndex === action.payload.index) {
+        return {
+          ...state,
+          selectedCardInHandIndex: null,
+          selectedCardOnBoardIndex: null,
+          secondSelectedCardOnBoardIndex: null,
+          phase: "select",
+        };
+      }
       if (state.phase === "select") {
         return {
           ...state,

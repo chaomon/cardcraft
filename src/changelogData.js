@@ -2,6 +2,7 @@ export const changelogData = [
   {
     week: "Week of April 6th, 2026",
     updates: [
+      "Added the ability to deselect modifier cards by tapping them again, easily resetting interaction phase.",
       "Fixed an issue where touch dragging disabled single-tap card selection on mobile.",
       "Fixed long-press bug on mobile devices that triggered text selection and context menus on modifier cards.",
       "Standardized game font to a clean sans-serif across all platforms to improve readability and fix cursive rendering issues on Android.",
