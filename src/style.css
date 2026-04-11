@@ -224,6 +224,15 @@ button {
 .card.modifier {
   background: #ffebad;
   touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.card * {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .card:focus {
