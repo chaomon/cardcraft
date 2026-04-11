@@ -6,6 +6,7 @@ import { ModifierCard } from "./modifierCard";
 import { MatchHistory } from "./MatchHistory";
 import { ChangelogModal } from "./ChangelogModal";
 import { HowToPlayModal } from "./howToPlay";
+import { GameOverModal } from "./GameOverModal";
 import { coordsToIndex, indexToCoords } from "./helpers.js"; // Import coordsToIndex, indexToCoords
 
 export const Game = () => {
@@ -293,6 +294,7 @@ export const Game = () => {
       </div>
       {state.isChangelogOpen && <ChangelogModal />}
       {state.isHowToPlayOpen && <HowToPlayModal />}
+      <GameOverModal />
     </div>
   );
 };

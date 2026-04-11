@@ -2,6 +2,7 @@ export const changelogData = [
   {
     week: "Week of April 6th, 2026",
     updates: [
+      "Added 'Game Over' modal when no modifiers and no matches remain.",
       "Implemented high score persistence and display.",
       "Added touch support for dragging and dropping modifier cards on mobile devices.",
       "Standardized suit icons across all card types for a consistent visual style.",
