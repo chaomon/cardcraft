@@ -229,23 +229,30 @@ export const Game = () => {
             type={modifierCard.type}
             selected={i === state.selectedCardInHandIndex}
             draggable={true}
-            style={{ touchAction: touchDragIndex === i ? 'none' : 'auto' }}
             onDragStart={(e) => {
               e.dataTransfer.setData('text/plain', i);
             }}
             onTouchStart={(e) => {
+              // Prevent default to stop scrolling, but wait, if it's passive we might get a warning.
+              // Actually React/Preact synthetic events might allow it if not passive.
               const touch = e.touches[0];
               setTouchDragIndex(i);
               setTouchPos({ x: touch.clientX, y: touch.clientY });
             }}
             onTouchMove={(e) => {
               if (touchDragIndex === i) {
+                if (e.cancelable) {
+                  e.preventDefault();
+                }
                 const touch = e.touches[0];
                 setTouchPos({ x: touch.clientX, y: touch.clientY });
               }
             }}
             onTouchEnd={(e) => {
               if (touchDragIndex === i) {
+                if (e.cancelable) {
+                  e.preventDefault();
+                }
                 const touch = e.changedTouches[0];
                 const element = document.elementFromPoint(touch.clientX, touch.clientY);
                 if (element) {

@@ -223,6 +223,7 @@ button {
 
 .card.modifier {
   background: #ffebad;
+  touch-action: none;
 }
 
 .card:focus {
