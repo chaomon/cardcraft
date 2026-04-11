@@ -2,6 +2,11 @@ export const changelogData = [
   {
     week: "Week of April 6th, 2026",
     updates: [
+      "Overhauled the UI to a new 'Paper-Craft' theme.",
+      "Added 'Scrap Paper' and 'Post-it' styles for HUD elements (Score, Turn, Multiplier).",
+      "Updated modifier cards to have a torn paper look and realistic drag interactions.",
+      "Refined Match History with a ripped receipt edge and index card styling.",
+      "Modernized buttons into hand-drawn stamps and physical tabs.",
       "Added the ability to deselect modifier cards by tapping them again, easily resetting interaction phase.",
       "Fixed an issue where touch dragging disabled single-tap card selection on mobile.",
       "Fixed long-press bug on mobile devices that triggered text selection and context menus on modifier cards.",

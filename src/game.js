@@ -108,7 +108,7 @@ export const Game = () => {
   }, [state.phase, !!(state.pendingAnimations && state.pendingAnimations.length > 0)]);
 
   return (
-    <div>
+    <div className="global-ui-theme">
       <div className="top-right-actions">
         <button 
           className="icon-button" 
@@ -137,9 +137,21 @@ export const Game = () => {
           DEV MODE ACTIVE
         </div>
       )}
-      <div className="score-container">
-        <div className="score">Score {state.score}</div>
-        <div className="high-score" title="Best Score">
+      <div className="hud-container">
+        <div className="score-paper">
+          <div className="score-text">Score</div>
+          <div className="score-value">{state.score}</div>
+        </div>
+        <div className="turn-sticky">
+          <div className="turn-text">Turn</div>
+          <div className="turn-value">{state.turn}</div>
+        </div>
+        {state.comboMultiplier > 1 && (
+          <div className="multiplier-postit">
+            x{state.comboMultiplier}
+          </div>
+        )}
+        <div className="high-score-stamp" title="Best Score">
           ⭐ Best {state.highScore || 0}
         </div>
       </div>
