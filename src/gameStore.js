@@ -2,6 +2,7 @@ import { createContext } from "preact";
 import { useReducer, useContext } from "preact/hooks";
 
 import { reducers } from "./reducers";
+import { dealRandomCard } from "./helpers.js";
 
 const gameStateVersion = 1;
 const gameStateKey = "gameState";
@@ -54,10 +55,28 @@ export const GameStoreProvider = ({ children }) => {
   } catch (e) {
     console.error(e);
   }
-  const initialGameState =
+  let initialGameState =
     parsedGameState?.version === gameStateVersion
       ? parsedGameState
       : defaultGameState;
+
+  // Migrate older saves that are missing previewRow
+  if (
+    initialGameState !== defaultGameState &&
+    initialGameState.scene === "game" &&
+    !initialGameState.previewRow
+  ) {
+    let currentDeck = initialGameState.deck || [];
+    const newPreviewRow = [];
+    for (let i = 0; i < 5; i++) {
+      let card;
+      [card, currentDeck] = dealRandomCard(currentDeck);
+      newPreviewRow.push(card);
+    }
+    initialGameState.previewRow = newPreviewRow;
+    initialGameState.deck = currentDeck;
+  }
+
   const savingReducers = (state, action) => {
     const newState = reducers(state, action);
     const stateToSave = Object.assign({}, newState);
