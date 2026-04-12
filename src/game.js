@@ -138,23 +138,23 @@ export const Game = () => {
         </div>
       )}
       <div className="hud-container">
-        <div className="hud-left">
+        <div className="hud-cluster">
           <div className="score-paper">
             <div className="score-text">Score</div>
             <div className="score-value">{state.score}</div>
+            <div className="high-score-stamp" title="Best Score">
+              ⭐ Best {state.highScore || 0}
+            </div>
           </div>
           <div className="turn-sticky">
             <div className="turn-text">Turn</div>
             <div className="turn-value">{state.turn}</div>
           </div>
-        </div>
-        {state.comboMultiplier > 1 && (
-          <div className="multiplier-postit">
-            x{state.comboMultiplier}
-          </div>
-        )}
-        <div className="high-score-stamp" title="Best Score">
-          ⭐ Best {state.highScore || 0}
+          {state.comboMultiplier > 1 && (
+            <div className="multiplier-postit">
+              x{state.comboMultiplier}
+            </div>
+          )}
         </div>
       </div>
       <div className="board">

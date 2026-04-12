@@ -66,19 +66,19 @@ button {
 
 .hud-container {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: flex-start;
-  padding: 20px 30px;
+  padding: 20px;
   position: relative;
   z-index: 100;
   pointer-events: none;
 }
 
-.hud-left {
+.hud-cluster {
   display: flex;
-  flex-direction: column;
-  gap: 15px;
+  flex-direction: row;
   align-items: flex-start;
+  gap: 15px;
 }
 
 .score-paper {
@@ -122,6 +122,7 @@ button {
   padding: 10px 15px;
   box-shadow: 2px 2px 8px rgba(0,0,0,0.2);
   transform: rotate(3deg);
+  margin-top: 15px;
 }
 
 .turn-text {
@@ -141,17 +142,14 @@ button {
 .multiplier-postit {
   background: #ff6961;
   color: white;
-  padding: 10px 15px;
-  font-size: 36px;
+  padding: 5px 15px;
+  font-size: 28px;
   font-weight: bold;
   font-family: 'Marker Felt', 'Comic Sans MS', cursive;
   box-shadow: 3px 5px 15px rgba(0,0,0,0.3);
   transform: rotate(-5deg);
   animation: shake 0.3s infinite alternate;
-  position: absolute;
-  top: 20px;
-  left: 50%;
-  margin-left: -40px;
+  margin-top: 10px;
 }
 
 @keyframes shake {
@@ -160,16 +158,20 @@ button {
 }
 
 .high-score-stamp {
-  border: 3px dashed #d32f2f;
+  position: absolute;
+  bottom: -15px;
+  right: -25px;
+  border: 2px dashed #d32f2f;
   color: #d32f2f;
-  padding: 5px 10px;
+  padding: 2px 6px;
   font-weight: bold;
-  transform: rotate(10deg);
+  transform: rotate(-10deg);
   font-family: 'Courier New', Courier, monospace;
-  opacity: 0.8;
-  font-size: 18px;
-  margin-top: 50px;
-  margin-right: 10px;
+  opacity: 0.9;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(2px);
+  white-space: nowrap;
 }
 
 /* Match History Styling */
