@@ -270,6 +270,27 @@ button {
   }
 }
 
+.preview-row {
+  background: transparent;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  justify-content: center;
+  padding: 0 20px;
+  position: relative;
+  max-width: calc(50px * 9);
+  margin: 0 auto;
+  margin-bottom: 10px; /* Small gap from main board */
+}
+
+.preview-row .card {
+  opacity: 0.5;
+  transform: scale(0.9) rotate(var(--card-rot, 0deg)) !important;
+  pointer-events: none;
+  box-shadow: 0 2px 3px rgba(0,0,0,0.1);
+  filter: brightness(0.9) grayscale(20%);
+}
+
 .board {
   background: transparent;
   display: grid;

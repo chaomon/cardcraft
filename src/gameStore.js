@@ -15,6 +15,7 @@ const defaultGameState = {
   highScore: 0,
   turn: null,
   board: null,
+  previewRow: null,
   hand: null,
   deck: null,
   selectedCardInHandIndex: null,

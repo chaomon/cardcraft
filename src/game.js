@@ -157,6 +157,21 @@ export const Game = () => {
           )}
         </div>
       </div>
+      {state.previewRow && (
+        <div className="preview-row">
+          {state.previewRow.map((playingCard, i) => (
+            <PlayingCard
+              key={playingCard.id || `preview-${i}`}
+              suit={playingCard.suit}
+              value={playingCard.value}
+              selected={false}
+              matched={false}
+              cardData={playingCard}
+              disabled={true}
+            />
+          ))}
+        </div>
+      )}
       <div className="board">
         {state.board.map((playingCard, i) => {
           const cardAnimation = animationMap[i];

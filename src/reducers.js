@@ -357,8 +357,9 @@ export const reducers = (state, action) => {
         const {
           newBoard: boardAfterGravityAndNewCards,
           newDeck: deckAfterGravity,
+          newPreviewRow: previewRowAfterGravity,
           animations: cardsToAnimate,
-        } = applyGravityAndDealNewCards(boardWithNulls, state.deck);
+        } = applyGravityAndDealNewCards(boardWithNulls, state.deck, state.previewRow || []);
 
         const handWithAwardedModifierCards = [...state.hand];
         if (
@@ -378,6 +379,7 @@ export const reducers = (state, action) => {
           ...state,
           phase: "gravity_animating",
           board: boardAfterGravityAndNewCards,
+          previewRow: previewRowAfterGravity,
           deck: deckAfterGravity,
           hand: handWithAwardedModifierCards, // Award modifiers here now
           pendingAnimations: cardsToAnimate,

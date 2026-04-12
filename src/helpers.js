@@ -123,21 +123,26 @@ export const hasAnyMatches = (board) => {
 export const dealBoardFromNewDeck = () => {
   let board = [];
   let deck = [];
+  let previewRow = [];
   
   // Try generating a board until it has no matches
   let attempts = 0;
   while (attempts < 100) {
     board = [];
+    previewRow = [];
     deck = shuffleArray(createDeckOfCards());
     for (let i = 0; i < numCardsOnBoard; i++) {
       board.push(deck.pop());
     }
     if (!hasAnyMatches(board)) {
+      for (let i = 0; i < 5; i++) {
+        previewRow.push(deck.pop());
+      }
       break;
     }
     attempts++;
   }
-  return { deck, board };
+  return { deck, board, previewRow };
 };
 
 export const getRandomModifierCard = () =>
@@ -151,9 +156,10 @@ export const dealInitialHand = () => {
   return hand;
 };
 
-export const applyGravityAndDealNewCards = (board1D, deckInPlay, numCols = 5) => {
+export const applyGravityAndDealNewCards = (board1D, deckInPlay, previewRowInPlay, numCols = 5) => {
   const animations = [];
   let currentDeck = [...deckInPlay];
+  let currentPreviewRow = [...previewRowInPlay];
   const boardSize = board1D.length;
   const numRows = boardSize / numCols;
 
@@ -185,7 +191,12 @@ export const applyGravityAndDealNewCards = (board1D, deckInPlay, numCols = 5) =>
     // Fill remaining empty slots at the top with new cards
     for (let row = emptyRow; row >= 0; row--) {
       let newCard;
-      [newCard, currentDeck] = dealRandomCard(currentDeck);
+      if (currentPreviewRow[col]) {
+        newCard = currentPreviewRow[col];
+        currentPreviewRow[col] = null;
+      } else {
+        [newCard, currentDeck] = dealRandomCard(currentDeck);
+      }
       board2D[row][col] = newCard;
       animations.push({
         type: 'new',
@@ -197,11 +208,20 @@ export const applyGravityAndDealNewCards = (board1D, deckInPlay, numCols = 5) =>
     }
   }
 
+  // Refill the preview row for columns that were used
+  for (let col = 0; col < numCols; col++) {
+    if (!currentPreviewRow[col]) {
+      let newCard;
+      [newCard, currentDeck] = dealRandomCard(currentDeck);
+      currentPreviewRow[col] = newCard;
+    }
+  }
+
   // Convert 2D board back to 1D
   const newBoard1D = Array.from({ length: boardSize }, (_, i) => {
     const { row, col } = indexToCoords(i);
     return board2D[row][col];
   });
 
-  return { newBoard: newBoard1D, newDeck: currentDeck, animations };
+  return { newBoard: newBoard1D, newDeck: currentDeck, newPreviewRow: currentPreviewRow, animations };
 };
