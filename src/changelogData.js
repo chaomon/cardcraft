@@ -1,5 +1,12 @@
 export const changelogData = [
   {
+    week: "Week of April 13th, 2026",
+    updates: [
+      "Replaced SVG card suits with custom hand-drawn PNG images.",
+      "Updated card font colors to perfectly match the new suit graphics.",
+    ],
+  },
+  {
     week: "Week of April 6th, 2026",
     updates: [
       "Added 'Preview Row' functionality to show the next 5 cards before they enter the board.",
