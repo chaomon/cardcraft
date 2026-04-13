@@ -1,7 +1,7 @@
 import spadeImg from "./assets/suit_spade.png";
 import heartImg from "./assets/suit_heart.png";
 import clubImg from "./assets/suit_club.png";
-import diamondImg from "./assets/suit_diaomond.png";
+import diamondImg from "./assets/suit_diamond.png";
 
 export const suitShapes = [
   <img key="spades" src={spadeImg} alt="Spades" style={{ width: '1em', height: '1em', verticalAlign: 'middle', pointerEvents: 'none' }} />,

@@ -2,6 +2,7 @@ export const changelogData = [
   {
     week: "Week of April 13th, 2026",
     updates: [
+      "Fixed typo in diamond suit asset reference and updated diamond color to light blue.",
       "Optimized suit PNG assets by resizing them to 128x128, improving load times.",
       "Replaced SVG card suits with custom hand-drawn PNG images.",
       "Updated card font colors to perfectly match the new suit graphics.",
