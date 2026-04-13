@@ -157,33 +157,34 @@ export const Game = () => {
           )}
         </div>
       </div>
-      {state.previewRow && (
-        <div className="preview-row">
-          {state.previewRow.map((playingCard, i) => {
-            const previewIndex = coordsToIndex(-1, i);
-            const cardAnimation = animationMap[previewIndex];
-            let animationProps = {};
-            if (cardAnimation && cardAnimation.type === 'new') {
-              animationProps = {
-                animationType: 'new-preview',
-              };
-            }
-            return (
-              <PlayingCard
-                key={playingCard.id || `preview-${i}`}
-                suit={playingCard.suit}
-                value={playingCard.value}
-                selected={false}
-                matched={false}
-                cardData={cardAnimation?.type === 'new' ? cardAnimation.card : playingCard}
-                disabled={true}
-                {...animationProps}
-              />
-            );
-          })}
-        </div>
-      )}
       <div className="board">
+        <div className="preview-overlay">
+          <div className="preview-overlay-text">RIVER</div>
+        </div>
+        {state.previewRow && state.previewRow.map((playingCard, i) => {
+          const previewIndex = coordsToIndex(-1, i);
+          const cardAnimation = animationMap[previewIndex];
+          let animationProps = {};
+          if (cardAnimation && cardAnimation.type === 'new') {
+            // new card from sky to preview: to.row is -1, from sky is -3
+            animationProps = {
+              transformStyle: 2, // 2 rows falling distance
+              animationType: 'fall',
+            };
+          }
+          return (
+            <PlayingCard
+              key={playingCard.id || `preview-${i}`}
+              suit={playingCard.suit}
+              value={playingCard.value}
+              selected={false}
+              matched={false}
+              cardData={cardAnimation?.type === 'new' ? cardAnimation.card : playingCard}
+              disabled={true}
+              {...animationProps}
+            />
+          );
+        })}
         {state.board.map((playingCard, i) => {
           const cardAnimation = animationMap[i];
           let animationProps = {};
@@ -191,29 +192,21 @@ export const Game = () => {
           if (cardAnimation) {
             // This card is involved in an animation
             if (cardAnimation.type === 'fall') {
-              // Calculate relative offset: (Old Row - New Row)
-              // If it moved from Row 0 to Row 2, distance is -2.
-              const fallDistance = cardAnimation.from.row - cardAnimation.to.row;
+              const fallDistance = cardAnimation.to.row - cardAnimation.from.row;
               animationProps = {
-                transformStyle: `translateY(${fallDistance * 100}%)`,
+                transformStyle: fallDistance,
                 animationType: 'fall',
               };
             } else if (cardAnimation.type === 'new') {
-              // New cards always come from above the board
-              let startOffset = -500;
-              let animType = 'new';
-
+              let fallDistance;
               if (cardAnimation.sourceZone === 'preview') {
-                startOffset = (-1 - cardAnimation.to.row) * 115 - 20;
-                animType = 'new-from-preview';
+                fallDistance = cardAnimation.to.row - (-1);
               } else if (cardAnimation.sourceZone === 'sky') {
-                startOffset = (-3 - cardAnimation.to.row) * 115;
-                animType = 'new-from-sky';
+                fallDistance = cardAnimation.to.row - (-3);
               }
-
               animationProps = {
-                startY: `${startOffset}%`,
-                animationType: animType,
+                transformStyle: fallDistance,
+                animationType: 'fall',
               };
             } else if (cardAnimation.type === 'swap') {
               // Calculate relative offset: (Old Coords - New Coords)

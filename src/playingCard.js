@@ -42,19 +42,11 @@ export const PlayingCard = ({
     style.transition = `all ${animationConfig.matchHighlightDuration}ms ease-out`;
   }
 
-  if (animationType === 'fall' || (animationType && animationType.startsWith('new'))) {
+  if (animationType === 'fall') {
     style['--fall-duration'] = `${animationConfig.gravityFallDuration}ms`;
-  }
-  if (animationType && animationType.startsWith('new')) {
-    style['--new-card-opacity'] = animationConfig.gravityNewCardOpacity;
-  }
-
-  if (transformStyle && animationType !== 'new-from-preview' && animationType !== 'new-from-sky' && animationType !== 'new-preview') {
+    style['--fall-distance'] = transformStyle; // pass the pure numeric value
+  } else if (transformStyle) {
     style.transform = `${transformStyle} rotate(${rotation}deg)`;
-  }
-
-  if (startY) {
-    style['--start-y'] = startY;
   }
 
   return (
