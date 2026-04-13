@@ -14,6 +14,7 @@ export const PlayingCard = ({
   matched,
   // New animation-related props
   transformStyle,
+  startY,
   animationType,
   cardData, // Contains the actual card {suit, value} and possibly other animation info
   id, // Unique ID for the DOM element for debugging/targeting
@@ -41,15 +42,19 @@ export const PlayingCard = ({
     style.transition = `all ${animationConfig.matchHighlightDuration}ms ease-out`;
   }
 
-  if (animationType === 'fall' || animationType === 'new') {
+  if (animationType === 'fall' || (animationType && animationType.startsWith('new'))) {
     style['--fall-duration'] = `${animationConfig.gravityFallDuration}ms`;
   }
-  if (animationType === 'new') {
+  if (animationType && animationType.startsWith('new')) {
     style['--new-card-opacity'] = animationConfig.gravityNewCardOpacity;
   }
 
-  if (transformStyle) {
+  if (transformStyle && animationType !== 'new-from-preview' && animationType !== 'new-from-sky' && animationType !== 'new-preview') {
     style.transform = `${transformStyle} rotate(${rotation}deg)`;
+  }
+
+  if (startY) {
+    style['--start-y'] = startY;
   }
 
   return (

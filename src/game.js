@@ -159,17 +159,28 @@ export const Game = () => {
       </div>
       {state.previewRow && (
         <div className="preview-row">
-          {state.previewRow.map((playingCard, i) => (
-            <PlayingCard
-              key={playingCard.id || `preview-${i}`}
-              suit={playingCard.suit}
-              value={playingCard.value}
-              selected={false}
-              matched={false}
-              cardData={playingCard}
-              disabled={true}
-            />
-          ))}
+          {state.previewRow.map((playingCard, i) => {
+            const previewIndex = coordsToIndex(-1, i);
+            const cardAnimation = animationMap[previewIndex];
+            let animationProps = {};
+            if (cardAnimation && cardAnimation.type === 'new') {
+              animationProps = {
+                animationType: 'new-preview',
+              };
+            }
+            return (
+              <PlayingCard
+                key={playingCard.id || `preview-${i}`}
+                suit={playingCard.suit}
+                value={playingCard.value}
+                selected={false}
+                matched={false}
+                cardData={cardAnimation?.type === 'new' ? cardAnimation.card : playingCard}
+                disabled={true}
+                {...animationProps}
+              />
+            );
+          })}
         </div>
       )}
       <div className="board">
@@ -189,9 +200,20 @@ export const Game = () => {
               };
             } else if (cardAnimation.type === 'new') {
               // New cards always come from above the board
+              let startOffset = -500;
+              let animType = 'new';
+
+              if (cardAnimation.sourceZone === 'preview') {
+                startOffset = (-1 - cardAnimation.to.row) * 115 - 20;
+                animType = 'new-from-preview';
+              } else if (cardAnimation.sourceZone === 'sky') {
+                startOffset = (-3 - cardAnimation.to.row) * 115;
+                animType = 'new-from-sky';
+              }
+
               animationProps = {
-                transformStyle: `translateY(-500%)`, // Start well above the 5x5 grid
-                animationType: 'new',
+                startY: `${startOffset}%`,
+                animationType: animType,
               };
             } else if (cardAnimation.type === 'swap') {
               // Calculate relative offset: (Old Coords - New Coords)

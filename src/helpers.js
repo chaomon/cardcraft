@@ -191,9 +191,11 @@ export const applyGravityAndDealNewCards = (board1D, deckInPlay, previewRowInPla
     // Fill remaining empty slots at the top with new cards
     for (let row = emptyRow; row >= 0; row--) {
       let newCard;
+      let sourceZone = 'sky';
       if (currentPreviewRow[col]) {
         newCard = currentPreviewRow[col];
         currentPreviewRow[col] = null;
+        sourceZone = 'preview';
       } else {
         [newCard, currentDeck] = dealRandomCard(currentDeck);
       }
@@ -202,18 +204,27 @@ export const applyGravityAndDealNewCards = (board1D, deckInPlay, previewRowInPla
         type: 'new',
         card: newCard,
         to: { row, col },
+        sourceZone,
         // A 'from' position will be implicitly above the board for animation
         id: newCard.id // use the permanent ID for animation tracking
       });
     }
   }
 
+  const previewAnimations = [];
   // Refill the preview row for columns that were used
   for (let col = 0; col < numCols; col++) {
     if (!currentPreviewRow[col]) {
       let newCard;
       [newCard, currentDeck] = dealRandomCard(currentDeck);
       currentPreviewRow[col] = newCard;
+      previewAnimations.push({
+        type: 'new',
+        card: newCard,
+        to: { row: -1, col },
+        sourceZone: 'sky',
+        id: newCard.id
+      });
     }
   }
 
@@ -223,5 +234,5 @@ export const applyGravityAndDealNewCards = (board1D, deckInPlay, previewRowInPla
     return board2D[row][col];
   });
 
-  return { newBoard: newBoard1D, newDeck: currentDeck, newPreviewRow: currentPreviewRow, animations };
+  return { newBoard: newBoard1D, newDeck: currentDeck, newPreviewRow: currentPreviewRow, animations, previewAnimations };
 };

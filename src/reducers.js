@@ -359,6 +359,7 @@ export const reducers = (state, action) => {
           newDeck: deckAfterGravity,
           newPreviewRow: previewRowAfterGravity,
           animations: cardsToAnimate,
+          previewAnimations
         } = applyGravityAndDealNewCards(boardWithNulls, state.deck, state.previewRow || []);
 
         const handWithAwardedModifierCards = [...state.hand];
@@ -382,7 +383,7 @@ export const reducers = (state, action) => {
           previewRow: previewRowAfterGravity,
           deck: deckAfterGravity,
           hand: handWithAwardedModifierCards, // Award modifiers here now
-          pendingAnimations: cardsToAnimate,
+          pendingAnimations: [...cardsToAnimate, ...previewAnimations],
           matchedCardIndexes: new Set(), // Clear the matching state early
         };
       }
