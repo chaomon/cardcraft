@@ -1,8 +1,11 @@
-import { useGameDispatch } from "./gameStore.js";
+import { useGameDispatch, useGameState } from "./gameStore.js";
 import { maximumHandSize } from "./constants.js";
 
 export const HowToPlayModal = () => {
   const dispatch = useGameDispatch();
+  const state = useGameState();
+  const isHard = state.mode === "hard";
+  const currentMaxHandSize = isHard ? 5 : maximumHandSize;
 
   return (
     <div
@@ -12,6 +15,7 @@ export const HowToPlayModal = () => {
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>How to Play</h2>
+          {isHard && <span className="hard-badge">💀 HARD MODE</span>}
           <button className="close-button" onClick={() => dispatch({ type: "toggleHowToPlay" })}>
             ×
           </button>
@@ -21,8 +25,13 @@ export const HowToPlayModal = () => {
           <p>
             Select modifier cards from your hand and apply them to the board cards. You can click to select or drag and drop modifiers directly onto board cards (supports touch and mouse)!
             Match 5-card hands in rows, columns, or diagonals. Swap adjacent cards using the swap modifier.
-            You can hold up to {maximumHandSize} modifier cards at a time.
+            You can hold up to {currentMaxHandSize} modifier cards at a time.
           </p>
+          {isHard && (
+            <div className="hand-limit-notice">
+              ⚠️ Hard Mode: Max hand size reduced to 5
+            </div>
+          )}
 
           <h3>Objective</h3>
           <p>
@@ -37,7 +46,7 @@ export const HowToPlayModal = () => {
             <li><strong>Full House:</strong> 1000 pts</li>
             <li><strong>Flush:</strong> 500 pts</li>
             <li><strong>Straight:</strong> 100 pts</li>
-            <li><strong>Two Pair:</strong> 10 pts</li>
+            <li className={isHard ? "disabled" : ""}><strong>Two Pair:</strong> 10 pts</li>
           </ul>
 
           <h3>Combos & Multipliers</h3>

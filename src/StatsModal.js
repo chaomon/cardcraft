@@ -18,6 +18,7 @@ export const StatsModal = () => {
         <div className="modal-body">
           <ul className="stats-list">
             <li><span>🏆 Top Score</span> <span>{state.highScore || 0}</span></li>
+            {state.hardHighScore > 0 && <li><span>💀 Hard Top Score</span> <span>{state.hardHighScore || 0}</span></li>}
             <li><span>🔥 Longest Combo</span> <span>{stats.longestCombo || 0}</span></li>
             <li><span>📈 Highest Scoring Turn</span> <span>{stats.highestScoringTurn || 0}</span></li>
             <li><span>⭐ Best 5-Card Match</span> <span>{stats.best5CardMatch || "None"}</span></li>

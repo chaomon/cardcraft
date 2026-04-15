@@ -1,6 +1,6 @@
 import { useGameState } from "./gameStore.js";
-import { playingCardValueLabels } from "./constants.js";
 import { suitShapes } from "./icons.js";
+import numbersImg from "./assets/numbers.png";
 
 export const MatchHistory = () => {
   const state = useGameState();
@@ -22,12 +22,25 @@ export const MatchHistory = () => {
               <span className="hand-score">+{entry.score} pts</span>
             </div>
             <div className="mini-cards">
-              {entry.cards.map((card, idx) => (
-                <span key={idx} className={`mini-card suit-${card.suit}`}>
-                  {playingCardValueLabels[card.value]}
-                  <span className="suit-icon">{suitShapes[card.suit]}</span>
-                </span>
-              ))}
+              {entry.cards.map((card, idx) => {
+                const spriteX = (card.suit / 3) * 100;
+                const spriteY = (card.value / 12) * 100;
+                return (
+                  <span key={idx} className={`mini-card suit-${card.suit}`}>
+                    <div 
+                      style={{
+                        width: '12px',
+                        height: '12px',
+                        backgroundImage: `url(${numbersImg})`,
+                        backgroundSize: '400% 1300%',
+                        backgroundPosition: `${spriteX}% ${spriteY}%`,
+                        backgroundRepeat: 'no-repeat'
+                      }}
+                    />
+                    <span className="suit-icon">{suitShapes[card.suit]}</span>
+                  </span>
+                );
+              })}
             </div>
           </div>
         ))}

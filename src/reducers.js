@@ -55,14 +55,16 @@ export const reducers = (state, action) => {
   switch (action.type) {
     case "startGame":
       console.warn("REDUCER: Starting Game - pendingAnimations initialized");
+      const mode = action.payload?.mode || "normal";
       return {
         ...state,
         scene: "game",
         phase: "select",
+        mode,
         score: 0,
         turn: 1,
         hand: dealInitialHand(),
-        ...dealBoardFromNewDeck(),
+        ...dealBoardFromNewDeck(mode),
         matchedCardIndexes: new Set(),
         selectedCardInHandIndex: null,
         selectedCardOnBoardIndex: null,
@@ -277,7 +279,7 @@ export const reducers = (state, action) => {
           const matchingSet = matchingSets[i];
           const cards = matchingSet.map((cardIndex) => state.board[cardIndex]);
 
-          const evaluation = evaluateHand(cards);
+          const evaluation = evaluateHand(cards, state.mode);
 
           if (evaluation.isMatch) {
             matchFoundInThisPass = true;
@@ -291,7 +293,7 @@ export const reducers = (state, action) => {
             else if (evaluation.hasFullHouse) { handName = "Full House"; baseScore = handScores.FULL_HOUSE; }
             else if (evaluation.hasFlush) { handName = "Flush"; baseScore = handScores.FLUSH; }
             else if (evaluation.hasStraight) { handName = "Straight"; baseScore = handScores.STRAIGHT; }
-            else if (evaluation.hasTwoPair) { handName = "Two Pair"; baseScore = handScores.TWO_PAIR; }
+            else if (evaluation.hasTwoPair && state.mode !== "hard") { handName = "Two Pair"; baseScore = handScores.TWO_PAIR; }
 
             if (baseScore > bestMatchScore) {
               bestMatchScore = baseScore;
@@ -333,13 +335,23 @@ export const reducers = (state, action) => {
           totalCardsUsed: stats.totalCardsUsed + matchedCardIndexes.size,
         };
 
+        const nextScore = state.score + passScore;
+        const isHard = state.mode === "hard";
+        const newHighScore = isHard
+          ? state.highScore
+          : Math.max(state.highScore || 0, nextScore);
+        const newHardHighScore = isHard
+          ? Math.max(state.hardHighScore || 0, nextScore)
+          : state.hardHighScore;
+
         return {
           ...state,
           matchedCardIndexes,
           matchHistory: nextHistory,
           comboMultiplier: matchFoundInThisPass ? nextComboMultiplier : 0,
-          score: state.score + passScore,
-          highScore: Math.max(state.highScore || 0, state.score + passScore),
+          score: nextScore,
+          highScore: newHighScore,
+          hardHighScore: newHardHighScore,
           phase: matchedCardIndexes.size > 0 ? "match_animating" : (state.hand.length === 0 ? "game_over" : "deal"), // New phase for game_over or gravity/deal
           stats: newStats,
           currentTurnScore: currentTurnScore + passScore,
@@ -363,15 +375,17 @@ export const reducers = (state, action) => {
         } = applyGravityAndDealNewCards(boardWithNulls, state.deck, state.previewRow || []);
 
         const handWithAwardedModifierCards = [...state.hand];
+        const maxHandSize = state.mode === "hard" ? 5 : maximumHandSize;
+
         if (
           state.matchedCardIndexes.size > 0 &&
-          handWithAwardedModifierCards.length < maximumHandSize
+          handWithAwardedModifierCards.length < maxHandSize
         ) {
           handWithAwardedModifierCards.push(getRandomModifierCard());
         }
         if (
           state.matchedCardIndexes.size > sizeOfSingleMatchingSet &&
-          handWithAwardedModifierCards.length < maximumHandSize
+          handWithAwardedModifierCards.length < maxHandSize
         ) {
           handWithAwardedModifierCards.push(getRandomModifierCard());
         }

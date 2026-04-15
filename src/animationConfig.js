@@ -4,5 +4,6 @@ export const animationConfig = {
   matchHighlightDuration: 400,
   gravityAnticipationDelay: 200,
   gravityFallDuration: 600,
+  gravityFallDurationPerUnit: 150,
   gravityNewCardOpacity: 1,
 };

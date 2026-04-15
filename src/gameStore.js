@@ -14,6 +14,8 @@ const defaultGameState = {
   matchedCardIndexes: null,
   score: null,
   highScore: 0,
+  hardHighScore: 0,
+  mode: "normal",
   turn: null,
   board: null,
   previewRow: null,

@@ -68,7 +68,7 @@ export const getCardHistogram = (cards) =>
     { values: {}, suits: {} }
   );
 
-export const evaluateHand = (cards) => {
+export const evaluateHand = (cards, mode = "normal") => {
   const cardHistogram = getCardHistogram(cards);
   const valueCounts = Object.values(cardHistogram.values).sort((a, b) => b - a);
   const valueTypes = Object.keys(cardHistogram.values)
@@ -95,6 +95,13 @@ export const evaluateHand = (cards) => {
   const hasStraightFlush = hasStraight && hasFlush;
   const hasRoyalFlush = isAceHighStraight && hasFlush;
 
+  const isMatch =
+    hasFlush ||
+    hasFourOfAKind ||
+    hasFullHouse ||
+    hasStraight ||
+    (mode !== "hard" && hasTwoPair);
+
   return {
     hasRoyalFlush,
     hasStraightFlush,
@@ -103,24 +110,24 @@ export const evaluateHand = (cards) => {
     hasFlush,
     hasStraight,
     hasTwoPair,
-    isMatch: hasFlush || hasFourOfAKind || hasFullHouse || hasTwoPair || hasStraight
+    isMatch
   };
 };
 
-export const isHandMatch = (cards) => evaluateHand(cards).isMatch;
+export const isHandMatch = (cards, mode = "normal") => evaluateHand(cards, mode).isMatch;
 
-export const hasAnyMatches = (board) => {
+export const hasAnyMatches = (board, mode = "normal") => {
   for (let i = 0; i < matchingSets.length; i++) {
     const matchingSet = matchingSets[i];
     const cards = matchingSet.map((cardIndex) => board[cardIndex]);
-    if (isHandMatch(cards)) {
+    if (isHandMatch(cards, mode)) {
       return true;
     }
   }
   return false;
 };
 
-export const dealBoardFromNewDeck = () => {
+export const dealBoardFromNewDeck = (mode = "normal") => {
   let board = [];
   let deck = [];
   let previewRow = [];
@@ -134,7 +141,7 @@ export const dealBoardFromNewDeck = () => {
     for (let i = 0; i < numCardsOnBoard; i++) {
       board.push(deck.pop());
     }
-    if (!hasAnyMatches(board)) {
+    if (!hasAnyMatches(board, mode)) {
       for (let i = 0; i < 5; i++) {
         previewRow.push(deck.pop());
       }
@@ -189,6 +196,7 @@ export const applyGravityAndDealNewCards = (board1D, deckInPlay, previewRowInPla
     }
 
     // Fill remaining empty slots at the top with new cards
+    const numNewCards = emptyRow + 1;
     for (let row = emptyRow; row >= 0; row--) {
       let newCard;
       let sourceZone = 'sky';
@@ -200,13 +208,20 @@ export const applyGravityAndDealNewCards = (board1D, deckInPlay, previewRowInPla
         [newCard, currentDeck] = dealRandomCard(currentDeck);
       }
       board2D[row][col] = newCard;
+      
+      // Calculate starting row for consistent stack falling
+      // If we have numNewCards, they should start at row -1, -2, ... -numNewCards
+      // so that they are evenly spaced and all fall the same distance.
+      // The bottom-most new card (at row 'emptyRow') starts at row -1.
+      const startingRow = -1 - (emptyRow - row);
+
       animations.push({
         type: 'new',
         card: newCard,
+        from: { row: startingRow, col },
         to: { row, col },
         sourceZone,
-        // A 'from' position will be implicitly above the board for animation
-        id: newCard.id // use the permanent ID for animation tracking
+        id: newCard.id
       });
     }
   }
@@ -221,6 +236,7 @@ export const applyGravityAndDealNewCards = (board1D, deckInPlay, previewRowInPla
       previewAnimations.push({
         type: 'new',
         card: newCard,
+        from: { row: -3, col },
         to: { row: -1, col },
         sourceZone: 'sky',
         id: newCard.id

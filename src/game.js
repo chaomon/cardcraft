@@ -21,6 +21,7 @@ export const Game = () => {
 
   const [isDevMode, setIsDevMode] = useState(false);
   const [touchDragIndex, setTouchDragIndex] = useState(null);
+  const [touchBoardIndex, setTouchBoardIndex] = useState(null);
   const [touchPos, setTouchPos] = useState({ x: 0, y: 0 });
   const [touchStartPos, setTouchStartPos] = useState({ x: 0, y: 0 });
   useEffect(() => {
@@ -51,7 +52,14 @@ export const Game = () => {
       // Determine animation duration.
       let animationDuration = 550; // Match CSS duration (0.5s) + small buffer
       if (state.phase === "gravity_animating") {
-        animationDuration = animationConfig.gravityFallDuration + 50;
+        let maxFallUnits = 0;
+        state.pendingAnimations.forEach(anim => {
+          if (anim.type === 'fall' || anim.type === 'new') {
+            const distance = anim.to.row - anim.from.row;
+            if (distance > maxFallUnits) maxFallUnits = distance;
+          }
+        });
+        animationDuration = (maxFallUnits * animationConfig.gravityFallDurationPerUnit) + 100;
       }
 
       animationTimeoutRef.current = setTimeout(() => {
@@ -139,11 +147,11 @@ export const Game = () => {
       )}
       <div className="hud-container">
         <div className="hud-cluster">
-          <div className="score-paper">
-            <div className="score-text">Score</div>
+          <div className={`score-paper ${state.mode === 'hard' ? 'hard' : ''}`}>
+            <div className="score-text">{state.mode === 'hard' ? 'Hard ' : ''}Score</div>
             <div className="score-value">{state.score}</div>
             <div className="high-score-stamp" title="Best Score">
-              ⭐ Best {state.highScore || 0}
+              ⭐ Best {state.mode === 'hard' ? (state.hardHighScore || 0) : (state.highScore || 0)}
             </div>
           </div>
           <div className="turn-sticky">
@@ -158,6 +166,7 @@ export const Game = () => {
         </div>
       </div>
       <div className="board">
+        <div className="cork-board-bg"></div>
         <div className="preview-overlay">
           <div className="preview-overlay-text">RIVER</div>
         </div>
@@ -167,9 +176,11 @@ export const Game = () => {
           let animationProps = {};
           if (cardAnimation && cardAnimation.type === 'new') {
             // new card from sky to preview: to.row is -1, from sky is -3
+            const fallDistance = cardAnimation.to.row - cardAnimation.from.row;
             animationProps = {
-              transformStyle: 2, // 2 rows falling distance
+              transformStyle: fallDistance,
               animationType: 'fall',
+              fallDuration: fallDistance * animationConfig.gravityFallDurationPerUnit,
             };
           }
           return (
@@ -191,22 +202,12 @@ export const Game = () => {
 
           if (cardAnimation) {
             // This card is involved in an animation
-            if (cardAnimation.type === 'fall') {
+            if (cardAnimation.type === 'fall' || cardAnimation.type === 'new') {
               const fallDistance = cardAnimation.to.row - cardAnimation.from.row;
               animationProps = {
                 transformStyle: fallDistance,
                 animationType: 'fall',
-              };
-            } else if (cardAnimation.type === 'new') {
-              let fallDistance;
-              if (cardAnimation.sourceZone === 'preview') {
-                fallDistance = cardAnimation.to.row - (-1);
-              } else if (cardAnimation.sourceZone === 'sky') {
-                fallDistance = cardAnimation.to.row - (-3);
-              }
-              animationProps = {
-                transformStyle: fallDistance,
-                animationType: 'fall',
+                fallDuration: fallDistance * animationConfig.gravityFallDurationPerUnit,
               };
             } else if (cardAnimation.type === 'swap') {
               // Calculate relative offset: (Old Coords - New Coords)
@@ -230,6 +231,26 @@ export const Game = () => {
                 i === state.secondSelectedCardOnBoardIndex
               }
               matched={state.matchedCardIndexes.has(i)}
+              onTouchStart={(e) => {
+                const touch = e.touches[0];
+                setTouchBoardIndex(i);
+                setTouchStartPos({ x: touch.clientX, y: touch.clientY });
+              }}
+              onTouchEnd={(e) => {
+                if (touchBoardIndex === i) {
+                  const touch = e.changedTouches[0];
+                  const dx = touch.clientX - touchStartPos.x;
+                  const dy = touch.clientY - touchStartPos.y;
+                  const isTap = Math.abs(dx) <= 10 && Math.abs(dy) <= 10;
+                  if (isTap) {
+                    if (e.cancelable) e.preventDefault();
+                    if (!hasAnims) {
+                      dispatch({ type: "selectCardOnBoard", payload: { index: i } });
+                    }
+                  }
+                  setTouchBoardIndex(null);
+                }
+              }}
               onClick={(e) => {
                 if (isDevMode && e.shiftKey) {
                   dispatch({ type: "devCycleCard", payload: { index: i, prop: "value", direction: 1 } });
@@ -308,15 +329,13 @@ export const Game = () => {
                 const dy = touch.clientY - touchStartPos.y;
                 const isTap = Math.abs(dx) <= 10 && Math.abs(dy) <= 10;
 
-                if (!isTap && e.cancelable) {
-                  e.preventDefault();
-                }
-
                 if (isTap) {
+                  if (e.cancelable) e.preventDefault();
                   if (!hasAnims) {
                     dispatch({ type: "selectCardInHand", payload: { index: i } });
                   }
                 } else {
+                  if (e.cancelable) e.preventDefault();
                   const element = document.elementFromPoint(touch.clientX, touch.clientY);
                   if (element) {
                     const cardElement = element.closest('[data-board-index]');
