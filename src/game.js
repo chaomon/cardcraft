@@ -163,6 +163,22 @@ export const Game = () => {
               x{state.comboMultiplier}
             </div>
           )}
+          <div className="special-container">
+            <div className="special-gauge-bg">
+              <div className="special-gauge-fill" style={{ width: `${state.specialGauge || 0}%` }}></div>
+            </div>
+            {state.specialGauge >= 100 && state.phase === "select" && (
+              <button 
+                className="special-button"
+                onClick={() => dispatch({ type: "activateSpecial" })}
+              >
+                💥 Destroy Card
+              </button>
+            )}
+            {state.phase === "special_active" && (
+              <div className="special-active-text">Select card to destroy</div>
+            )}
+          </div>
         </div>
       </div>
       <div className="board">

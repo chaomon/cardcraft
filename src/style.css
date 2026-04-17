@@ -221,6 +221,62 @@ button {
   margin-top: 10px;
 }
 
+.special-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+  margin-left: auto;
+  align-self: center;
+}
+
+.special-gauge-bg {
+  width: 150px;
+  height: 20px;
+  background: #333;
+  border-radius: 10px;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+  overflow: hidden;
+  position: relative;
+}
+
+.special-gauge-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ffebad, #ff6961, #d32f2f);
+  transition: width 0.3s ease;
+}
+
+.special-button {
+  background: #ffebad;
+  border: 2px solid #d32f2f;
+  color: #d32f2f;
+  font-size: 16px;
+  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+  cursor: pointer;
+  font-family: 'Marker Felt', 'Comic Sans MS', cursive;
+  animation: pulse 1s infinite;
+}
+
+.special-button:hover {
+  transform: scale(1.05);
+  background: #fff;
+}
+
+.special-active-text {
+  color: #d32f2f;
+  font-weight: bold;
+  background: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px dashed #d32f2f;
+  font-family: 'Courier New', Courier, monospace;
+}
+
 @keyframes shake {
   0% { transform: rotate(-5deg) scale(1); }
   100% { transform: rotate(-3deg) scale(1.05); }

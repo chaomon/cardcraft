@@ -54,6 +54,11 @@ export const HowToPlayModal = () => {
             Making consecutive matches in a single chain increases your multiplier, awarding extra points for each subsequent match. 
             The first set of matches in a turn awards a 1x multiplier. Matches formed by falling cards in the next cascade increase the multiplier by 1 (2x, 3x, etc.). Multiple matches made simultaneously all receive the current cascade's multiplier!
           </p>
+
+          <h3>Special Ability</h3>
+          <p>
+            As you score points, your Special Gauge will fill up. Once it reaches 100%, you can click the "💥 Destroy Card" button and select any card on the board to instantly remove it, triggering a gravity cascade!
+          </p>
         </div>
       </div>
     </div>

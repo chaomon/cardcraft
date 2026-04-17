@@ -73,6 +73,8 @@ export const reducers = (state, action) => {
         matchHistory: [],
         comboMultiplier: 0,
         currentTurnScore: 0,
+        specialGauge: 0,
+        specialActive: false,
         stats: {
           ...stats,
           totalGamesPlayed: stats.totalGamesPlayed + 1,
@@ -98,7 +100,27 @@ export const reducers = (state, action) => {
         };
       }
       return state;
+    case "activateSpecial":
+      if (state.phase === "select" && state.specialGauge >= 100) {
+        return {
+          ...state,
+          phase: "special_active",
+          specialActive: true,
+          selectedCardInHandIndex: null,
+          selectedCardOnBoardIndex: null,
+        };
+      }
+      return state;
     case "selectCardOnBoard":
+      if (state.phase === "special_active") {
+        return {
+          ...state,
+          phase: "match_animating",
+          matchedCardIndexes: new Set([action.payload.index]),
+          specialGauge: 0,
+          specialActive: false,
+        };
+      }
       if (state.phase === "select" && state.selectedCardInHandIndex !== null) {
         const modifierCard = state.hand[state.selectedCardInHandIndex];
         if (modifierCard.type === "swap") {
@@ -336,6 +358,7 @@ export const reducers = (state, action) => {
         };
 
         const nextScore = state.score + passScore;
+        const nextSpecialGauge = Math.min(100, (state.specialGauge || 0) + (passScore / 20));
         const isHard = state.mode === "hard";
         const newHighScore = isHard
           ? state.highScore
@@ -352,6 +375,7 @@ export const reducers = (state, action) => {
           score: nextScore,
           highScore: newHighScore,
           hardHighScore: newHardHighScore,
+          specialGauge: nextSpecialGauge,
           phase: matchedCardIndexes.size > 0 ? "match_animating" : (state.hand.length === 0 ? "game_over" : "deal"), // New phase for game_over or gravity/deal
           stats: newStats,
           currentTurnScore: currentTurnScore + passScore,

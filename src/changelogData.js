@@ -2,6 +2,7 @@ export const changelogData = [
   {
     week: "Week of April 13th, 2026",
     updates: [
+      "Added a Special Gauge that fills as you score points. Once full, activate it to destroy any card on the board.",
       "Added 'Hard Mode': disable 'Two Pair' and reduce maximum hand size to 5 for an increased challenge.",
       "Hard Mode button and HUD now feature an intimidating 'Dark Mode' theme with skull icons.",
       "Updated 'How to Play' to dynamically reflect current game mode rules.",

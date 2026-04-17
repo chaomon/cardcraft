@@ -27,6 +27,8 @@ const defaultGameState = {
   matchHistory: [],
   comboMultiplier: 0,
   currentTurnScore: 0,
+  specialGauge: 0,
+  specialActive: false,
   stats: {
     longestCombo: 0,
     highestScoringTurn: 0,
