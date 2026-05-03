@@ -117,71 +117,68 @@ export const Game = () => {
 
   return (
     <div className="global-ui-theme">
-      <div className="top-right-actions">
-        <button 
-          className="icon-button" 
-          onClick={() => dispatch({ type: "toggleStats" })}
-          title="Statistics"
-        >
-          📊
-        </button>
-        <button 
-          className="icon-button" 
-          onClick={() => dispatch({ type: "toggleChangelog" })}
-          title="Changelog"
-        >
-          📜
-        </button>
-        <button 
-          className="icon-button" 
-          onClick={() => dispatch({ type: "toggleHowToPlay" })}
-          title="How to Play"
-        >
-          ?
-        </button>
-      </div>
-      {isDevMode && (
-        <div style={{ position: "absolute", top: 10, left: 10, background: "red", color: "white", padding: "4px 8px", fontWeight: "bold", borderRadius: "4px", zIndex: 1000 }}>
-          DEV MODE ACTIVE
-        </div>
-      )}
-      <div className="hud-container">
-        <div className="hud-cluster">
-          <div className={`score-paper ${state.mode === 'hard' ? 'hard' : ''}`}>
-            <div className="score-text">{state.mode === 'hard' ? 'Hard ' : ''}Score</div>
-            <div className="score-value">{state.score}</div>
-            <div className="high-score-stamp" title="Best Score">
+      <div className="top-hud-bar">
+        <div className="hud-left">
+          <div className={`score-patch ${state.mode === 'hard' ? 'hard' : ''}`}>
+            {isDevMode && (
+              <div className="dev-mode-labels">
+                <span className="dev-label-red">DEV</span>
+                <span className="dev-label-green">MODE</span>
+              </div>
+            )}
+            <div className="score-label">{state.mode === 'hard' ? 'HARD ' : ''}SCORE</div>
+            <div className="score-number">{state.score}</div>
+            <div className="best-score-label">
               ⭐ Best {state.mode === 'hard' ? (state.hardHighScore || 0) : (state.highScore || 0)}
             </div>
           </div>
-          <div className="turn-sticky">
-            <div className="turn-text">Turn</div>
-            <div className="turn-value">{state.turn}</div>
+          <div className="turn-postit">
+            <div className="turn-label">TURN</div>
+            <div className="turn-number">{state.turn}</div>
           </div>
           {state.comboMultiplier > 1 && (
             <div className="multiplier-postit">
               x{state.comboMultiplier}
             </div>
           )}
-          <div className="special-container">
-            <div className="special-gauge-bg">
-              <div className="special-gauge-fill" style={{ width: `${state.specialGauge || 0}%` }}></div>
-            </div>
-            {state.specialGauge >= 100 && state.phase === "select" && (
+        </div>
+
+        <div className="hud-right">
+          <div className="actions-cardboard">
+            <div className="action-buttons-row">
               <button 
-                className="special-button"
-                onClick={() => dispatch({ type: "activateSpecial" })}
+                className="action-paper-btn" 
+                onClick={() => dispatch({ type: "toggleStats" })}
+                title="Statistics"
               >
-                💥 Destroy Card
+                <span className="action-icon">📊</span>
               </button>
-            )}
-            {state.phase === "special_active" && (
-              <div className="special-active-text">Select card to destroy</div>
-            )}
+              <button 
+                className="action-paper-btn" 
+                onClick={() => dispatch({ type: "toggleChangelog" })}
+                title="Changelog"
+              >
+                <span className="action-icon">📜</span>
+              </button>
+              <button 
+                className="action-paper-btn" 
+                onClick={() => dispatch({ type: "toggleHowToPlay" })}
+                title="How to Play"
+              >
+                <span className="action-icon">❓</span>
+              </button>
+            </div>
+            <div className="action-labels-tape">
+              <span>STATS</span>
+              <span>ITEMS</span>
+              <span>HELP</span>
+            </div>
           </div>
         </div>
       </div>
-      <div className="board">
+      
+      <div className="board-container">
+        <div className="board">
         <div className="cork-board-bg"></div>
         <div className="preview-overlay">
           <div className="preview-overlay-text">RIVER</div>
@@ -305,7 +302,30 @@ export const Game = () => {
           );
         })}
       </div>
-      <div className="hand">
+      <div className="special-gauge-vertical-container">
+        <div className="special-gauge-title-tape-vertical">SPECIAL</div>
+        <div className="special-gauge-wooden-bg-vertical">
+          <div className="special-gauge-wooden-fill-vertical" style={{ height: `${state.specialGauge || 0}%` }}></div>
+        </div>
+        <div className="special-gauge-markers-vertical">
+          <span className="marker-tape-vertical">100%</span>
+          <span className="marker-tape-vertical">50%</span>
+          <span className="marker-tape-vertical">0%</span>
+        </div>
+        {state.specialGauge >= 100 && state.phase === "select" && (
+          <button 
+            className="special-button-wood-vertical"
+            onClick={() => dispatch({ type: "activateSpecial" })}
+          >
+            💥
+          </button>
+        )}
+        {state.phase === "special_active" && (
+          <div className="special-active-text-wood-vertical">Select card to destroy</div>
+        )}
+      </div>
+    </div>
+    <div className="hand">
         {state.hand.map((modifierCard, i) => (
           <ModifierCard
             key={i}

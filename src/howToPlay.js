@@ -57,7 +57,7 @@ export const HowToPlayModal = () => {
 
           <h3>Special Ability</h3>
           <p>
-            As you score points, your Special Gauge will fill up. Once it reaches 100%, you can click the "💥 Destroy Card" button and select any card on the board to instantly remove it, triggering a gravity cascade!
+            As you score points, your Special Gauge will fill up. Once it reaches 100%, you can click the "💥" button on the side of the board and select any card on the board to instantly remove it, triggering a gravity cascade!
           </p>
         </div>
       </div>

@@ -1,0 +1,185 @@
+.hud-container {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: 20px;
+  position: relative;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.hud-cluster {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.score-paper {
+  background: #fff;
+  border: 1px solid #ddd;
+  padding: 10px 20px;
+  transform: rotate(-2deg);
+  box-shadow: 2px 4px 10px rgba(0,0,0,0.15);
+  position: relative;
+  transition: background-color 0.3s ease;
+}
+
+.score-paper.hard {
+  background: #2d2d2d;
+  color: #e63946;
+  border-color: #1a1a1a;
+}
+
+.score-paper.hard .score-text {
+  color: #e63946;
+}
+
+.score-paper.hard .score-value {
+  color: #fff;
+}
+
+.score-paper.hard::before {
+  background: rgba(45, 45, 45, 0.8);
+}
+
+.score-paper::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 25px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  backdrop-filter: blur(2px);
+}
+
+.score-text {
+  font-size: 16px;
+  color: #666;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+
+.score-value {
+  font-size: 32px;
+  font-weight: bold;
+  color: #222;
+  font-family: 'Marker Felt', 'Comic Sans MS', cursive;
+}
+
+.turn-sticky {
+  background: #fdfd96;
+  padding: 10px 15px;
+  box-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+  transform: rotate(3deg);
+  margin-top: 15px;
+}
+
+.turn-text {
+  font-size: 14px;
+  color: #666;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+
+.turn-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: #222;
+  font-family: 'Marker Felt', 'Comic Sans MS', cursive;
+}
+
+.multiplier-postit {
+  background: #ff6961;
+  color: white;
+  padding: 5px 15px;
+  font-size: 28px;
+  font-weight: bold;
+  font-family: 'Marker Felt', 'Comic Sans MS', cursive;
+  box-shadow: 3px 5px 15px rgba(0,0,0,0.3);
+  transform: rotate(-5deg);
+  animation: shake 0.3s infinite alternate;
+  margin-top: 10px;
+}
+
+.special-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+  margin-left: auto;
+  align-self: center;
+}
+
+.special-gauge-bg {
+  width: 150px;
+  height: 20px;
+  background: #333;
+  border-radius: 10px;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+  overflow: hidden;
+  position: relative;
+}
+
+.special-gauge-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ffebad, #ff6961, #d32f2f);
+  transition: width 0.3s ease;
+}
+
+.special-button {
+  background: #ffebad;
+  border: 2px solid #d32f2f;
+  color: #d32f2f;
+  font-size: 16px;
+  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+  cursor: pointer;
+  font-family: 'Marker Felt', 'Comic Sans MS', cursive;
+  animation: pulse 1s infinite;
+}
+
+.special-button:hover {
+  transform: scale(1.05);
+  background: #fff;
+}
+
+.special-active-text {
+  color: #d32f2f;
+  font-weight: bold;
+  background: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px dashed #d32f2f;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+@keyframes shake {
+  0% { transform: rotate(-5deg) scale(1); }
+  100% { transform: rotate(-3deg) scale(1.05); }
+}
+
+.high-score-stamp {
+  position: absolute;
+  bottom: -15px;
+  right: -25px;
+  border: 2px dashed #d32f2f;
+  color: #d32f2f;
+  padding: 2px 6px;
+  font-weight: bold;
+  transform: rotate(-10deg);
+  font-family: 'Courier New', Courier, monospace;
+  opacity: 0.9;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(2px);
+  white-space: nowrap;
+}
+

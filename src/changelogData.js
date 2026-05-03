@@ -1,5 +1,23 @@
 export const changelogData = [
   {
+    week: "Week of May 4th, 2026",
+    updates: [
+      "Replaced the procedural noise-based cork background with a high-quality custom cork texture.",
+      "Major HUD Redesign: Overhauled the game interface with a new 'Paper-Craft' Top HUD bar.",
+      "Redesigned Score and Turn indicators with improved 'Patch' and 'Post-it' aesthetics.",
+      "New 'Actions Cardboard' container for Statistics, Changelog, and How to Play buttons.",
+      "Special Gauge overhaul: Moved to a vertical wooden gauge on the side of the board with a new physical '💥' button.",
+      "Integrated 'Dev Mode' indicators directly into the HUD for better visibility during development.",
+      "Refactored agent system instructions and moved them to AGENTS.md for better clarity.",
+    ],
+  },
+  {
+    week: "Week of April 27th, 2026",
+    updates: [
+      "Updated project README to accurately reflect current game features, scoring, and mechanics.",
+    ],
+  },
+  {
     week: "Week of April 13th, 2026",
     updates: [
       "Added a Special Gauge that fills as you score points. Once full, activate it to destroy any card on the board.",
