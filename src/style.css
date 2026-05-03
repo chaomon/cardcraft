@@ -276,92 +276,112 @@ button {
   margin-top: 10px;
 }
 
-.special-gauge-wrapper {
+.special-gauge-vertical-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   position: relative;
+  margin-top: 130px; /* Offset to align with the main board under the river */
 }
 
-.special-gauge-title-tape {
+.special-gauge-title-tape-vertical {
   background: #fbf5eb;
   color: #4a3b2c;
   font-family: 'Marker Felt', 'Comic Sans MS', cursive;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: bold;
-  padding: 4px 15px;
-  transform: rotate(-1deg);
+  padding: 4px 12px;
+  transform: rotate(-90deg) translateY(-25px);
+  transform-origin: center;
   box-shadow: 1px 2px 4px rgba(0,0,0,0.1);
-  margin-bottom: -8px;
   z-index: 2;
   border: 1px solid #e0d0b0;
   border-radius: 1px;
+  position: absolute;
+  top: 50%;
+  left: -45px;
+  white-space: nowrap;
 }
 
-.special-gauge-wooden-bg {
-  width: 380px;
-  height: 45px;
+.special-gauge-wooden-bg-vertical {
+  width: 40px;
+  height: 350px;
   background: #c38f65;
-  background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 2px, transparent 2px, transparent 8px), linear-gradient(90deg, #a8724b, #c38f65, #a8724b);
+  background-image: repeating-linear-gradient(90deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 2px, transparent 2px, transparent 8px), linear-gradient(0deg, #a8724b, #c38f65, #a8724b);
   border-radius: 12px;
   border: 4px solid #7c4c2d;
-  box-shadow: inset 0 4px 6px rgba(0,0,0,0.4), 0 5px 10px rgba(0,0,0,0.3);
+  box-shadow: inset 4px 0 6px rgba(0,0,0,0.4), 5px 0 10px rgba(0,0,0,0.3);
   overflow: hidden;
   position: relative;
-}
-
-.special-gauge-wooden-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #fdf179, #6cba61, #ff6961);
-  transition: width 0.3s ease;
-  box-shadow: inset 0 2px 5px rgba(255,255,255,0.4);
-}
-
-.special-gauge-markers {
   display: flex;
-  justify-content: space-between;
-  width: 350px;
-  margin-top: 5px;
+  flex-direction: column-reverse;
 }
 
-.marker-tape {
+.special-gauge-wooden-fill-vertical {
+  width: 100%;
+  background: linear-gradient(0deg, #fdf179, #6cba61, #ff6961);
+  transition: height 0.3s ease;
+  box-shadow: inset 2px 0 5px rgba(255,255,255,0.4);
+}
+
+.special-gauge-markers-vertical {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 350px;
+  position: absolute;
+  right: -55px;
+  top: 0;
+  padding: 5px 0;
+}
+
+.marker-tape-vertical {
   background: #f9f4e8;
   color: #6a5746;
   font-family: 'Marker Felt', 'Comic Sans MS', cursive;
-  font-size: 14px;
-  padding: 2px 8px;
+  font-size: 12px;
+  padding: 2px 6px;
   box-shadow: 1px 1px 3px rgba(0,0,0,0.1);
   border: 1px solid #e5dbca;
+  white-space: nowrap;
 }
 
-.marker-tape:nth-child(1) { transform: rotate(-2deg); }
-.marker-tape:nth-child(2) { transform: rotate(1deg); }
-.marker-tape:nth-child(3) { transform: rotate(-1deg); }
+.marker-tape-vertical:nth-child(1) { transform: rotate(2deg); }
+.marker-tape-vertical:nth-child(2) { transform: rotate(-1deg); }
+.marker-tape-vertical:nth-child(3) { transform: rotate(2deg); }
 
-.special-button-wood {
-  margin-top: 10px;
+.special-button-wood-vertical {
+  margin-top: 20px;
   background: #d6514d;
   color: white;
   border: 3px solid #8e2b29;
-  font-size: 16px;
-  font-weight: bold;
-  padding: 8px 16px;
-  border-radius: 6px;
+  font-size: 28px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 4px 6px rgba(0,0,0,0.2);
   cursor: pointer;
   font-family: 'Marker Felt', 'Comic Sans MS', cursive;
   animation: pulse 1s infinite;
+  padding: 0;
 }
 
-.special-active-text-wood {
+.special-active-text-wood-vertical {
   color: #d32f2f;
   font-weight: bold;
   background: #fff;
-  padding: 4px 8px;
+  padding: 6px;
   border-radius: 4px;
   border: 1px dashed #d32f2f;
   font-family: 'Courier New', Courier, monospace;
-  margin-top: 5px;
+  margin-top: 10px;
+  font-size: 11px;
+  width: 70px;
+  text-align: center;
+  line-height: 1.2;
 }
 
 .hud-right {
@@ -565,18 +585,27 @@ button {
   pointer-events: none;
 }
 
+.board-container {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 30px;
+  padding: 0 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
 .board {
   background: transparent;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   grid-template-rows: repeat(6, 1fr); /* 1 preview row + 5 board rows */
   gap: 5px; /* Added gap between cards */
-  justify-content: center;
   padding: 20px;
   position: relative; /* Added for positioning animated cards */
   overflow: hidden; /* Added to hide cards animating from outside */
-  max-width: calc(50px * 9);
-  margin: 0 auto;
+  width: 100%;
+  max-width: 450px;
 }
 
 .preview-overlay {

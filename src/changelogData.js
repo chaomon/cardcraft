@@ -8,6 +8,7 @@ export const changelogData = [
       "New 'Actions Cardboard' container for Statistics, Changelog, and How to Play buttons.",
       "Special Gauge overhaul: Moved to a vertical wooden gauge on the side of the board with a new physical '💥' button.",
       "Integrated 'Dev Mode' indicators directly into the HUD for better visibility during development.",
+      "Fixed the Special Gauge rendering by adding missing vertical layout CSS classes.",
       "Refactored agent system instructions and moved them to AGENTS.md for better clarity.",
     ],
   },
