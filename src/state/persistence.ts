@@ -1,5 +1,6 @@
 import type { GameMode, GameState, HandRank, RunStats } from "../engine/types";
-import { BOARD_SIZE, HAND_DEFINITIONS, RIVER_SIZE } from "../engine/rules";
+import { pickNextOrder } from "../engine/orders";
+import { BOARD_SIZE, CENTER_TILE_INDEX, HAND_DEFINITIONS, RIVER_SIZE } from "../engine/rules";
 
 export const V2_STATS_KEY = "cardcraft_v2_stats";
 export const V2_ACTIVE_RUN_KEY = "cardcraft_v2_active_run";
@@ -27,6 +28,8 @@ const DEFAULT_STATS: RunStats = {
   totalCardsCleared: 0,
   totalHandsMatched: 0,
   totalGamesPlayed: 0,
+  bestStreak: 0,
+  totalOrdersCompleted: 0,
 };
 
 export function createDefaultMeta(): PersistedMeta {
@@ -84,6 +87,8 @@ export function migrateV1Storage(storage: Storage = localStorage): PersistedMeta
       totalCardsCleared: safeNumber(oldStats.totalCardsUsed),
       totalHandsMatched: 0,
       totalGamesPlayed: safeNumber(oldStats.totalGamesPlayed),
+      bestStreak: 0,
+      totalOrdersCompleted: 0,
     };
     return meta;
   } catch {
@@ -176,6 +181,17 @@ export function loadActiveRun(storage: Storage = localStorage): GameState | null
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (!isValidGameState(parsed) || parsed.isGameOver) return null;
+    // Gracefully backfill v2.3 fields on resumed v2.2 saves
+    if (typeof parsed.streak !== "number") parsed.streak = 0;
+    if (typeof parsed.bonusTileIndex !== "number") parsed.bonusTileIndex = CENTER_TILE_INDEX;
+    if (typeof parsed.runMaxStreak !== "number") parsed.runMaxStreak = 0;
+    if (typeof parsed.runOrdersCompleted !== "number") parsed.runOrdersCompleted = 0;
+    if (!parsed.activeOrder) {
+      const pick = pickNextOrder(parsed.rngState, parsed.nextIdSeq || 0);
+      parsed.activeOrder = pick.order;
+      parsed.rngState = pick.rngState;
+      parsed.nextIdSeq = pick.idSeq;
+    }
     return parsed;
   } catch {
     return null;
@@ -212,6 +228,7 @@ export function mergeRunIntoMeta(
   deltaCardsCleared: number,
   deltaHandsMatched: number,
   incrementGamesPlayed = false,
+  deltaOrders = 0,
 ): PersistedMeta {
   const nextDaily = { ...meta.dailyHighScores };
   let normalHighScore = meta.normalHighScore;
@@ -251,6 +268,8 @@ export function mergeRunIntoMeta(
       totalCardsCleared: meta.stats.totalCardsCleared + deltaCardsCleared,
       totalHandsMatched: meta.stats.totalHandsMatched + deltaHandsMatched,
       totalGamesPlayed: meta.stats.totalGamesPlayed + (incrementGamesPlayed ? 1 : 0),
+      bestStreak: Math.max(meta.stats.bestStreak || 0, state.runMaxStreak || 0),
+      totalOrdersCompleted: (meta.stats.totalOrdersCompleted || 0) + deltaOrders,
     },
   };
 }

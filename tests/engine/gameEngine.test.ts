@@ -40,6 +40,8 @@ function makeMod(id: string, kind: ModifierCard["kind"]): ModifierCard {
     suit_cw: { kind: "suit_cw", label: "↻", title: "CW", category: "suit", amount: 1 },
     suit_ccw: { kind: "suit_ccw", label: "↺", title: "CCW", category: "suit", amount: -1 },
     swap: { kind: "swap", label: "⇄", title: "Swap", category: "swap" },
+    wild: { kind: "wild", label: "★", title: "Wild", category: "wild" },
+    clone: { kind: "clone", label: "⧉", title: "Clone", category: "clone" },
   };
   return { id, ...map[kind] };
 }

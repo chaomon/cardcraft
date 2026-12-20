@@ -156,6 +156,8 @@ export class CardTextureAtlas {
   private backTexture: THREE.CanvasTexture | null = null;
   private sideTexture: THREE.CanvasTexture | null = null;
   private stageTexture: THREE.CanvasTexture | null = null;
+  private wildFaceCache = new Map<string, THREE.CanvasTexture>();
+  private bonusMedallionTex: THREE.CanvasTexture | null = null;
   private maxAnisotropy: number;
 
   constructor(maxAnisotropy = 4) {
@@ -383,15 +385,26 @@ export class CardTextureAtlas {
       deep = "#996917";
       tag = "BIG BOOST";
     } else if (mod.category === "suit") {
-      fill = "#34859A"; // Cobalt Teal for Suit Cycle
-      rim = "#99CFD9";
-      deep = "#1D5665";
-      tag = mod.amount === 1 ? "NEXT SUIT" : "PREV SUIT";
+      const cw = (mod.amount ?? 1) > 0;
+      fill = cw ? "#2E869B" : "#4A6B9E"; // Dual Hue: Teal (NEXT) / Ocean Indigo (PREV)
+      rim = cw ? "#9AD2DF" : "#A9BEE0";
+      deep = cw ? "#1A5260" : "#294066";
+      tag = cw ? "NEXT SUIT" : "PREV SUIT";
     } else if (mod.category === "swap") {
       fill = "#8E69A1"; // Soft Storybook Plum for Swap
       rim = "#CAB3D6";
       deep = "#563A66";
       tag = "ADJ. SWAP";
+    } else if (mod.category === "wild") {
+      fill = "#E0A62C"; // Golden Ticket: Wild Stamp
+      rim = "#FAE29B";
+      deep = "#7C5205";
+      tag = "WILD CARD";
+    } else if (mod.category === "clone") {
+      fill = "#D98043"; // Apricot-Gold Ticket: Adjacent Clone
+      rim = "#F6C9A2";
+      deep = "#7C3B10";
+      tag = "ADJ. CLONE";
     }
 
     // Thick matte gouache ticket stock
@@ -441,58 +454,108 @@ export class CardTextureAtlas {
       ctx.fillText(mod.label, cx, cy);
       ctx.restore();
     } else if (mod.category === "suit") {
-      // Crystal clear circular 4-suit rotation ring with white cutout arrow
+      // Option B: Wide recessed 4-suit cream window + ONE massive directional arrow (zero micro-text!)
       const clockwise = (mod.amount ?? 1) > 0;
-      const ringR = 86;
-
-      ctx.save();
-      ctx.strokeStyle = "rgba(252, 247, 234, 0.45)";
-      ctx.lineWidth = 7;
-      ctx.setLineDash([10, 9]);
-      ctx.beginPath();
-      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+      roundRectPath(ctx, 84, 62, MOD_TEX_W - 168, 148, 22);
+      ctx.fillStyle = "#FAF3E2";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(38, 24, 16, 0.18)";
+      ctx.lineWidth = 6;
       ctx.stroke();
-      ctx.setLineDash([]);
 
-      // Directional arrow chevrons
-      const angles = [-Math.PI / 4, Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4];
-      for (const a of angles) {
-        const ax = cx + Math.cos(a) * ringR;
-        const ay = cy + Math.sin(a) * ringR;
+      const spacing = 94;
+      for (let s = 0; s < 4; s++) {
+        const sx = cx + (s - 1.5) * spacing;
+        drawCutPaperSuit(
+          ctx,
+          s as Suit,
+          sx,
+          136,
+          36,
+          SUIT_PALETTES[s].ink,
+          SUIT_PALETTES[s].accent,
+          true,
+        );
+      }
+
+      const ay = 278;
+      const drawDirArrow = (ox: number, oy: number, color: string) => {
         ctx.save();
-        ctx.translate(ax, ay);
-        ctx.rotate(a + (clockwise ? Math.PI / 2 : -Math.PI / 2));
-        ctx.fillStyle = "#FCF7EA";
+        ctx.translate(cx + ox, ay + oy);
+        if (!clockwise) ctx.scale(-1, 1);
+        ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.moveTo(15, 0);
-        ctx.lineTo(-9, -11);
-        ctx.lineTo(-5, 0);
-        ctx.lineTo(-9, 11);
+        ctx.moveTo(-152, -22);
+        ctx.lineTo(74, -22);
+        ctx.lineTo(74, -52);
+        ctx.lineTo(162, 0);
+        ctx.lineTo(74, 52);
+        ctx.lineTo(74, 22);
+        ctx.lineTo(-152, 22);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
-      }
-      ctx.restore();
+      };
+      drawDirArrow(5, 8, "rgba(24, 18, 12, 0.28)");
+      drawDirArrow(0, 0, "#FCF7EA");
 
-      const suitPos: [Suit, number, number][] = [
-        [0, cx, cy - ringR],
-        [1, cx + ringR, cy],
-        [2, cx, cy + ringR],
-        [3, cx - ringR, cy],
-      ];
-      for (const [s, sx, sy] of suitPos) {
-        ctx.fillStyle = "#FCF7EA";
+      const tex = this.configureTexture(canvas);
+      this.modCache.set(key, tex);
+      return tex;
+    } else if (mod.category === "wild") {
+      // Big layered cream cutout 5-point star
+      const drawStar = (ox: number, oy: number, color: string) => {
+        ctx.save();
+        ctx.translate(cx + ox, cy + oy - 4);
+        ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(sx, sy, 28, 0, Math.PI * 2);
+        for (let i = 0; i < 10; i++) {
+          const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+          const rad = i % 2 === 0 ? 104 : 46;
+          const px = Math.cos(ang) * rad;
+          const py = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
         ctx.fill();
-        drawCutPaperSuit(ctx, s, sx, sy, 18, SUIT_PALETTES[s].ink, SUIT_PALETTES[s].accent);
-      }
-
-      ctx.fillStyle = "#FCF7EA";
-      ctx.font = `900 84px ${ROUND_FONT}`;
+        ctx.restore();
+      };
+      drawStar(5, 8, "rgba(62, 40, 8, 0.28)");
+      drawStar(0, 0, "#FFFDF2");
+    } else if (mod.category === "clone") {
+      // Twin overlapping cream die-cut cards with copy spark
+      const drawMiniCard = (ox: number, oy: number, rot: number, alpha = 1) => {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(cx + ox, cy + oy);
+        ctx.rotate(rot);
+        ctx.fillStyle = "rgba(50, 28, 10, 0.26)";
+        roundRectPath(ctx, -46 + 4, -62 + 6, 92, 124, 14);
+        ctx.fill();
+        ctx.fillStyle = "#FFFDF5";
+        roundRectPath(ctx, -46, -62, 92, 124, 14);
+        ctx.fill();
+        ctx.strokeStyle = deep;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        drawCutPaperSuit(ctx, 1, 0, 0, 24, SUIT_PALETTES[1].ink, SUIT_PALETTES[1].accent);
+        ctx.restore();
+      };
+      drawMiniCard(-48, -10, -0.1, 0.92);
+      drawMiniCard(44, 10, 0.1, 1);
+      ctx.fillStyle = "#FFF3C4";
+      ctx.strokeStyle = deep;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(cx - 2, cy, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = deep;
+      ctx.font = `900 30px ${ROUND_FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(mod.label, cx, cy + 4);
+      ctx.fillText("+", cx - 2, cy + 2);
     } else {
       // Crisp bidirectional cutout swap arrows (inspired directly by Concept 2!)
       ctx.save();
@@ -606,13 +669,122 @@ export class CardTextureAtlas {
     return tex;
   }
 
+  public getWildPlayingCardFace(isPreview = false): THREE.CanvasTexture {
+    const key = isPreview ? "wp" : "wn";
+    const cached = this.wildFaceCache.get(key);
+    if (cached) return cached;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = TEX_W;
+    canvas.height = TEX_H;
+    const ctx = canvas.getContext("2d")!;
+
+    ctx.fillStyle = isPreview ? "#FFF6C2" : "#FDEEB8";
+    ctx.fillRect(0, 0, TEX_W, TEX_H);
+    drawPaperFibers(ctx, TEX_W, TEX_H, 777, 0.045, 700);
+
+    roundRectPath(ctx, 12, 12, TEX_W - 24, TEX_H - 24, 40);
+    ctx.strokeStyle = "#D49B24";
+    ctx.lineWidth = isPreview ? 12 : 8;
+    ctx.stroke();
+
+    // Recessed warm-gold window
+    const winX = 96;
+    const winY = 122;
+    const winW = TEX_W - winX * 2;
+    const winH = TEX_H - winY * 2;
+    roundRectPath(ctx, winX, winY, winW, winH, 28);
+    ctx.fillStyle = "#F5D97D";
+    ctx.fill();
+    ctx.save();
+    roundRectPath(ctx, winX, winY, winW, winH, 28);
+    ctx.clip();
+    ctx.shadowColor = "rgba(110, 72, 10, 0.34)";
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetX = 10;
+    ctx.shadowOffsetY = 14;
+    roundRectPath(ctx, winX - 24, winY - 24, winW + 48, winH + 48, 38);
+    ctx.strokeStyle = "#FDEEB8";
+    ctx.lineWidth = 44;
+    ctx.stroke();
+    ctx.restore();
+
+    // Big layered golden-cream star
+    const drawStar = (ox: number, oy: number, radOuter: number, color: string) => {
+      ctx.save();
+      ctx.translate(TEX_W / 2 + ox, TEX_H / 2 + oy);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+        const rad = i % 2 === 0 ? radOuter : radOuter * 0.44;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+    drawStar(6, 10, 118, "rgba(110, 72, 10, 0.25)");
+    drawStar(0, 0, 118, "#FFFDF5");
+    drawStar(0, 0, 58, "#E6AE35");
+
+    ctx.fillStyle = "#8C5B04";
+    ctx.font = `900 72px ${ROUND_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("★", 58, 30);
+    ctx.save();
+    ctx.translate(TEX_W, TEX_H);
+    ctx.rotate(Math.PI);
+    ctx.fillText("★", 58, 30);
+    ctx.restore();
+
+    ctx.fillStyle = "#7C5205";
+    ctx.font = `900 40px ${ROUND_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("WILD", TEX_W / 2, 74);
+    ctx.fillText("WILD", TEX_W / 2, TEX_H - 72);
+
+    const tex = this.configureTexture(canvas);
+    this.wildFaceCache.set(key, tex);
+    return tex;
+  }
+
+  public getBonusStarMedallionTexture(): THREE.CanvasTexture {
+    if (this.bonusMedallionTex) return this.bonusMedallionTex;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 320;
+    const ctx = canvas.getContext("2d")!;
+
+    ctx.clearRect(0, 0, 256, 320);
+    roundRectPath(ctx, 8, 8, 240, 304, 30);
+    ctx.fillStyle = "#F5CA54";
+    ctx.fill();
+    ctx.strokeStyle = "#C98D18";
+    ctx.lineWidth = 7;
+    ctx.setLineDash([12, 8]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    this.bonusMedallionTex = this.configureTexture(canvas);
+    return this.bonusMedallionTex;
+  }
+
   public dispose(): void {
     for (const tex of this.faceCache.values()) tex.dispose();
     for (const tex of this.modCache.values()) tex.dispose();
+    for (const tex of this.wildFaceCache.values()) tex.dispose();
     this.faceCache.clear();
     this.modCache.clear();
+    this.wildFaceCache.clear();
     this.backTexture?.dispose();
     this.sideTexture?.dispose();
     this.stageTexture?.dispose();
+    this.bonusMedallionTex?.dispose();
   }
 }

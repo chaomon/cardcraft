@@ -6,6 +6,7 @@ export interface PlayingCard {
   id: string;
   suit: Suit;
   rank: Rank;
+  isWild?: boolean;
   tags?: string[];
 }
 
@@ -18,9 +19,11 @@ export type ModifierKind =
   | "sub_3"
   | "suit_cw"
   | "suit_ccw"
-  | "swap";
+  | "swap"
+  | "wild"
+  | "clone";
 
-export type ModifierCategory = "value_pos" | "value_neg" | "suit" | "swap";
+export type ModifierCategory = "value_pos" | "value_neg" | "suit" | "swap" | "wild" | "clone";
 
 export interface ModifierCard {
   id: string;
@@ -29,6 +32,29 @@ export interface ModifierCard {
   title: string;
   category: ModifierCategory;
   amount?: number;
+}
+
+export interface CraftRecipe {
+  resultKind: ModifierKind;
+  resultLabel: string;
+  description: string;
+}
+
+export type OrderKind =
+  | "diagonal"
+  | "flush"
+  | "straight"
+  | "cross_match"
+  | "star_strike"
+  | "cascade"
+  | "trips_plus";
+
+export interface CraftOrder {
+  id: string;
+  kind: OrderKind;
+  title: string;
+  rewardPoints: number;
+  rewardTicket: "wild" | "clone";
 }
 
 export type HandRank =
@@ -96,6 +122,8 @@ export interface MatchedLine {
   baseScore: number;
   finalScore: number;
   multiplier: number;
+  streakMultiplier?: number;
+  hasBonusTile?: boolean;
 }
 
 export interface MatchHistoryEntry {
@@ -123,6 +151,8 @@ export interface RunStats {
   totalCardsCleared: number;
   totalHandsMatched: number;
   totalGamesPlayed: number;
+  bestStreak: number;
+  totalOrdersCompleted: number;
 }
 
 export interface GameState {
@@ -142,11 +172,16 @@ export interface GameState {
   matchHistory: MatchHistoryEntry[];
   isGameOver: boolean;
   activePerks: Perk[];
+  streak: number;
+  bonusTileIndex: number;
+  activeOrder: CraftOrder;
   runBestHand: BestHandSummary | null;
   runLongestCombo: number;
   runHighestTurn: number;
   runCardsCleared: number;
   runHandsMatched: number;
+  runMaxStreak: number;
+  runOrdersCompleted: number;
 }
 
 export interface GravityFall {
@@ -181,6 +216,30 @@ export type GameEvent =
       cardB: PlayingCard;
     }
   | {
+      type: "CARD_WILDED";
+      modifierId: string;
+      modifierIndex: number;
+      boardIndex: number;
+      before: PlayingCard;
+      after: PlayingCard;
+    }
+  | {
+      type: "CARD_CLONED";
+      modifierId: string;
+      modifierIndex: number;
+      sourceIndex: number;
+      targetIndex: number;
+      source: PlayingCard;
+      after: PlayingCard;
+    }
+  | {
+      type: "TICKETS_CRAFTED";
+      firstIndex: number;
+      secondIndex: number;
+      consumedIds: [string, string];
+      crafted: ModifierCard;
+    }
+  | {
       type: "CARD_SNIPPED";
       boardIndex: number;
       card: PlayingCard;
@@ -199,6 +258,19 @@ export type GameEvent =
       gaugeBefore: number;
       gaugeAfter: number;
       modifiersAwarded: ModifierCard[];
+    }
+  | {
+      type: "ORDER_COMPLETED";
+      order: CraftOrder;
+      bonusPoints: number;
+      rewardTicket: ModifierCard | null;
+      gaugeBonus: number;
+      nextOrder: CraftOrder;
+    }
+  | {
+      type: "BONUS_TILE_MOVED";
+      fromIndex: number;
+      toIndex: number;
     }
   | {
       type: "GRAVITY_STEP";
@@ -229,4 +301,6 @@ export interface MovePreview {
   totalScore: number;
   estimatedModifierGain: number;
   validSwapTargets?: number[];
+  streakMultiplier?: number;
+  hitsBonusTile?: boolean;
 }

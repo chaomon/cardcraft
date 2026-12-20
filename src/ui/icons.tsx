@@ -117,10 +117,28 @@ export const PlayIcon = ({ size = 18, className }: IconProps) => (
 );
 
 export const SuitPipIcon = ({ suit, size = 12 }: { suit: 0 | 1 | 2 | 3; size?: number }) => {
-  const colors = ["#252D59", "#C6284F", "#1B7A46", "#1864CC"];
+  const colors = ["#3B2D4E", "#D64D4D", "#427D4E", "#26788A"];
   return (
-    <span style={{ color: colors[suit], fontSize: `${size}px`, lineHeight: 1, fontWeight: 700 }}>
+    <span style={{ color: colors[suit], fontSize: `${size}px`, lineHeight: 1, fontWeight: 900 }}>
       {["♠", "♥", "♣", "♦"][suit]}
     </span>
   );
 };
+
+export const FlameIcon = ({ size = 14, className }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M12.5 2.2c.4 3.4-1.3 5.2-2.6 6.8-1.4 1.6-2.4 3.2-2.4 5.4A4.5 4.5 0 0 0 12 19a4.5 4.5 0 0 0 4.5-4.6c0-1.6-.7-3-1.7-4.1.2 1.6-.6 2.6-1.4 3-.4-.9-.2-2.2.3-3.4.5-1.3 1.4-2.9.6-5.2a8.4 8.4 0 0 1-1.8-2.5Z" />
+  </svg>
+);
+
+export const StarIcon = ({ size = 14, className }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="m12 2.4 2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.3l-5.9 3.2 1.2-6.6-4.8-4.6 6.6-.9L12 2.4Z" />
+  </svg>
+);
+
+export const SparkleIcon = ({ size = 14, className }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M12 2 14.3 9.7 22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z" />
+  </svg>
+);

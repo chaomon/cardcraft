@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { CardTextureAtlas } from "./cardTextures";
-import { BOARD_WIDTH, CARD_H, RIVER_SCALE, RIVER_Y } from "./constants";
+import { CENTER_TILE_INDEX } from "../engine/rules";
+import { BOARD_WIDTH, CARD_H, RIVER_SCALE, RIVER_Y, getBoardCellPos } from "./constants";
 
 export interface TabletopRig {
   group: THREE.Group;
@@ -14,6 +15,7 @@ export interface TabletopRig {
     visibleHalfH: number,
     isCompact: boolean,
   ): void;
+  setBonusTileIndex(index: number): void;
   setThemeProgress(hardAmount: number): void;
   dispose(): void;
 }
@@ -254,6 +256,51 @@ export function createTabletopRig(
   group.add(tab);
   disposables.push(tabTex, tabGeo, tabMat);
 
+  // Golden ×2 Bonus Star tile medallion seated under the active bonus board cell + crisp top-right ×2 sticker
+  const bonusGroup = new THREE.Group();
+  const bonusGeo = new THREE.PlaneGeometry(1.18, 1.5);
+  const bonusMat = new THREE.MeshStandardMaterial({
+    map: atlas.getBonusStarMedallionTexture(),
+    transparent: true,
+    roughness: 0.72,
+    metalness: 0.15,
+    emissive: new THREE.Color(0x9a6d12),
+    emissiveIntensity: 0.18,
+  });
+  const bonusMedallion = new THREE.Mesh(bonusGeo, bonusMat);
+  bonusMedallion.position.set(0, 0, -0.14);
+  bonusMedallion.receiveShadow = true;
+  bonusGroup.add(bonusMedallion);
+
+  const badgeCanvas = document.createElement("canvas");
+  badgeCanvas.width = 128;
+  badgeCanvas.height = 64;
+  const bctx = badgeCanvas.getContext("2d")!;
+  bctx.fillStyle = "#E59F1D";
+  bctx.beginPath();
+  bctx.roundRect(4, 4, 120, 56, 28);
+  bctx.fill();
+  bctx.strokeStyle = "#FFF9E5";
+  bctx.lineWidth = 6;
+  bctx.stroke();
+  bctx.fillStyle = "#FFFDF5";
+  bctx.font = '900 32px "Trebuchet MS", system-ui, sans-serif';
+  bctx.textAlign = "center";
+  bctx.textBaseline = "middle";
+  bctx.fillText("★×2", 64, 34);
+  const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+  badgeTex.colorSpace = THREE.SRGBColorSpace;
+  const badgeGeo = new THREE.PlaneGeometry(0.56, 0.28);
+  const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true });
+  const bonusBadge = new THREE.Mesh(badgeGeo, badgeMat);
+  bonusBadge.position.set(0.32, 0.68, 0.085);
+  bonusGroup.add(bonusBadge);
+
+  const initBonusPos = getBoardCellPos(CENTER_TILE_INDEX);
+  bonusGroup.position.set(initBonusPos.x, initBonusPos.y, 0);
+  group.add(bonusGroup);
+  disposables.push(bonusGeo, bonusMat, badgeTex, badgeGeo, badgeMat);
+
   scene.add(group);
   const tmpBg = new THREE.Color();
 
@@ -262,6 +309,10 @@ export function createTabletopRig(
     ambientLight,
     keyLight,
     rimLight,
+    setBonusTileIndex(index) {
+      const p = getBoardCellPos(index);
+      bonusGroup.position.set(p.x, p.y, 0);
+    },
     updateFrameLayout(centerX, centerY, visibleHalfW, visibleHalfH, isCompact) {
       frameGroup.position.set(centerX, centerY, 0);
       if (isCompact) {

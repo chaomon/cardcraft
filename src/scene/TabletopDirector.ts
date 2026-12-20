@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import type { SoundEngine } from "../audio/soundEngine";
+import { getCraftRecipe } from "../engine/crafting";
 import { previewMove } from "../engine/preview";
 import { getAdjacentIndices } from "../engine/rules";
 import type {
+  CraftRecipe,
   GameEvent,
   GameState,
   MatchedLine,
@@ -49,13 +51,23 @@ export interface ScreenCallout {
   isBig: boolean;
 }
 
+export interface CraftPreviewSnapshot {
+  firstIndex: number;
+  secondIndex: number;
+  recipe: CraftRecipe;
+}
+
 export interface TabletopCallbacks {
   onApplyModifier: (modifierIndex: number, boardIndex: number) => void;
   onApplySwap: (modifierIndex: number, firstIndex: number, secondIndex: number) => void;
+  onApplyWild: (modifierIndex: number, boardIndex: number) => void;
+  onApplyClone: (modifierIndex: number, sourceIndex: number, targetIndex: number) => void;
+  onCraftTickets: (firstIndex: number, secondIndex: number) => void;
   onSnipCard: (boardIndex: number) => void;
   onDevMutateCard?: (boardIndex: number, prop: "rank" | "suit", delta: number) => void;
   onSelectionChange: (sel: SelectionSnapshot) => void;
   onHoverPreview: (preview: MovePreview | null, boardIndex: number | null) => void;
+  onCraftHoverPreview: (craft: CraftPreviewSnapshot | null) => void;
   onAnimationChange: (isAnimating: boolean) => void;
   onWaveProgress: (score: number, gauge: number, wave: number) => void;
   onCallout: (callout: ScreenCallout) => void;
@@ -104,6 +116,7 @@ export class TabletopDirector {
   private swapFirstIndex: number | null = null;
   private hoveredBoardIndex: number | null = null;
   private hoveredHandIndex: number | null = null;
+  private hoveredCraftPartnerIndex: number | null = null;
   private previewedCardBackup: { boardIndex: number; card: PlayingCard } | null = null;
 
   // Pointer / Drag tracking
@@ -243,9 +256,15 @@ export class TabletopDirector {
     this.emitSelection();
   }
 
+  private getFaceTex(card: PlayingCard, isPreview = false): THREE.CanvasTexture {
+    if (card.isWild) return this.atlas.getWildPlayingCardFace(isPreview);
+    return this.atlas.getPlayingCardFace(card.suit, card.rank, isPreview);
+  }
+
   public syncStateImmediate(state: GameState): void {
     this.state = state;
     this.themeHardTarget = state.mode === "hard" ? 1 : 0;
+    this.tabletop.setBonusTileIndex(state.bonusTileIndex);
     this.clearAllCards();
     this.matchRibbons.clear();
     this.previewRibbons.clear();
@@ -260,7 +279,7 @@ export class TabletopDirector {
         card.id,
         "board",
         i,
-        this.atlas.getPlayingCardFace(card.suit, card.rank),
+        this.getFaceTex(card),
         backTex,
         sideTex,
       );
@@ -274,7 +293,7 @@ export class TabletopDirector {
         card.id,
         "river",
         col,
-        this.atlas.getPlayingCardFace(card.suit, card.rank),
+        this.getFaceTex(card),
         backTex,
         sideTex,
       );
@@ -439,6 +458,175 @@ export class TabletopDirector {
           a.setMeta("board", evt.toIndex);
           this.layoutBoardTargets();
         }
+        return;
+      }
+
+      case "CARD_WILDED": {
+        const modCard = this.handCards[evt.modifierIndex];
+        const target = this.boardCards[evt.boardIndex];
+        const cell = getBoardCellPos(evt.boardIndex);
+        if (modCard) {
+          this.handCards.splice(evt.modifierIndex, 1);
+          this.reindexHand();
+          this.removeTransientOrAdd(modCard);
+          this.layoutHandTargets();
+        }
+        if (target) {
+          this.sound.playWildStamp();
+          target.isSpringEnabled = false;
+          const baseZRot = deterministicRotation(target.id);
+          let swappedFace = false;
+          const nextTex = this.atlas.getWildPlayingCardFace(false);
+          await this.tween(0.32, (t) => {
+            const flipAngle = t * Math.PI * 2;
+            const lift = Math.sin(t * Math.PI) * 0.72;
+            target.group.position.set(cell.x, cell.y, lift);
+            target.group.rotation.set(0, flipAngle, baseZRot);
+            target.group.scale.setScalar(1 + Math.sin(t * Math.PI) * 0.14);
+            if (!swappedFace && t >= 0.25) {
+              swappedFace = true;
+              target.setFrontTexture(nextTex);
+            }
+          });
+          target.group.rotation.set(0, 0, baseZRot);
+          target.isSpringEnabled = true;
+          this.shakeIntensity = Math.max(this.shakeIntensity, 0.12);
+          this.particles.burst(
+            new THREE.Vector3(cell.x, cell.y, 0.25),
+            ["#FDE047", "#E6AE4C", "#FFFFFF", "#F59E0B"],
+            26,
+            4.0,
+          );
+        }
+        return;
+      }
+
+      case "CARD_CLONED": {
+        const modCard = this.handCards[evt.modifierIndex];
+        if (modCard) {
+          this.handCards.splice(evt.modifierIndex, 1);
+          this.reindexHand();
+          this.removeTransientOrAdd(modCard);
+          this.layoutHandTargets();
+        }
+        const src = this.boardCards[evt.sourceIndex];
+        const dst = this.boardCards[evt.targetIndex];
+        const dstPos = getBoardCellPos(evt.targetIndex);
+        if (src) {
+          src.setHalo("match");
+        }
+        if (dst) {
+          this.sound.playFlip();
+          dst.isSpringEnabled = false;
+          const baseZRot = deterministicRotation(dst.id);
+          let swappedFace = false;
+          const nextTex = this.getFaceTex(evt.after, false);
+          await this.tween(0.3, (t) => {
+            const lift = Math.sin(t * Math.PI) * 0.65;
+            dst.group.position.set(dstPos.x, dstPos.y, lift);
+            dst.group.rotation.set(0, t * Math.PI * 2, baseZRot);
+            if (!swappedFace && t >= 0.25) {
+              swappedFace = true;
+              dst.setFrontTexture(nextTex);
+            }
+          });
+          dst.group.rotation.set(0, 0, baseZRot);
+          dst.isSpringEnabled = true;
+          this.particles.burst(
+            new THREE.Vector3(dstPos.x, dstPos.y, 0.2),
+            ["#D98043", "#F6C9A2", "#FFFFFF"],
+            18,
+            3.2,
+          );
+        }
+        src?.setHalo("none");
+        return;
+      }
+
+      case "TICKETS_CRAFTED": {
+        const low = Math.min(evt.firstIndex, evt.secondIndex);
+        const high = Math.max(evt.firstIndex, evt.secondIndex);
+        const a = this.handCards[low];
+        const b = this.handCards[high];
+        const targetPose = getHandSlotPose(low, Math.max(1, this.handCards.length - 1), this.isCompact);
+        const mergeVec = new THREE.Vector3(targetPose.x, targetPose.y + 0.35, targetPose.z + 0.5);
+
+        this.sound.playCraft();
+        if (a && b) {
+          a.isSpringEnabled = false;
+          b.isSpringEnabled = false;
+          const startA = a.group.position.clone();
+          const startB = b.group.position.clone();
+          await this.tween(0.24, (t) => {
+            const e = t * t * (3 - 2 * t);
+            a.group.position.lerpVectors(startA, mergeVec, e);
+            b.group.position.lerpVectors(startB, mergeVec, e);
+            a.group.rotation.z = e * 0.3;
+            b.group.rotation.z = -e * 0.3;
+            a.group.scale.setScalar(1 - e * 0.35);
+            b.group.scale.setScalar(1 - e * 0.35);
+          });
+          this.scene.remove(a.group);
+          this.scene.remove(b.group);
+          a.dispose();
+          b.dispose();
+        }
+        this.handCards.splice(high, 1);
+        const craftedMesh = new Card3D(
+          evt.crafted.id,
+          "hand",
+          low,
+          this.atlas.getModifierTexture(evt.crafted),
+          this.atlas.getCardBack(),
+          this.atlas.getCardSide(),
+        );
+        craftedMesh.group.position.copy(mergeVec);
+        craftedMesh.group.scale.setScalar(1.32);
+        this.scene.add(craftedMesh.group);
+        this.handCards.splice(low, 1, craftedMesh);
+        this.reindexHand();
+        this.layoutHandTargets();
+        this.particles.burst(mergeVec, ["#FDE047", "#E6AE4C", "#FFFFFF", "#5FA06B"], 22, 3.6);
+        await this.wait(0.22);
+        return;
+      }
+
+      case "ORDER_COMPLETED": {
+        this.sound.playOrderComplete();
+        const projected = this.projectToScreen(0, BOARD_CENTER_Y + 0.5, 0.8);
+        this.callbacks.onCallout({
+          id: `order-${evt.order.id}-${performance.now()}`,
+          screenX: projected.x,
+          screenY: projected.y,
+          title: `ORDER: ${evt.order.title}!`,
+          score: evt.bonusPoints,
+          wave: 1,
+          isBig: true,
+        });
+        if (evt.rewardTicket) {
+          const c3d = new Card3D(
+            evt.rewardTicket.id,
+            "hand",
+            this.handCards.length,
+            this.atlas.getModifierTexture(evt.rewardTicket),
+            this.atlas.getCardBack(),
+            this.atlas.getCardSide(),
+          );
+          c3d.group.position.set(0, BOARD_CENTER_Y + 0.6, 1.3);
+          c3d.group.scale.setScalar(0.35);
+          c3d.lerpSpeed = 10;
+          this.scene.add(c3d.group);
+          this.handCards.push(c3d);
+          this.layoutHandTargets();
+        }
+        await this.wait(0.32);
+        return;
+      }
+
+      case "BONUS_TILE_MOVED": {
+        this.tabletop.setBonusTileIndex(evt.toIndex);
+        const pos = getBoardCellPos(evt.toIndex);
+        this.particles.burst(new THREE.Vector3(pos.x, pos.y, 0.1), ["#FDE047", "#E6AE4C", "#FFFFFF"], 12, 2.2);
         return;
       }
 
@@ -784,6 +972,8 @@ export class TabletopDirector {
     const backTex = this.atlas.getCardBack();
     const sideTex = this.atlas.getCardSide();
 
+    this.themeHardTarget = state.mode === "hard" ? 1 : 0;
+    this.tabletop.setBonusTileIndex(state.bonusTileIndex);
     // Ensure board has exact card IDs and face textures
     for (let i = 0; i < 25; i++) {
       const data = state.board[i];
@@ -797,7 +987,7 @@ export class TabletopDirector {
           data.id,
           "board",
           i,
-          this.atlas.getPlayingCardFace(data.suit, data.rank),
+          this.getFaceTex(data),
           backTex,
           sideTex,
         );
@@ -805,7 +995,7 @@ export class TabletopDirector {
         this.boardCards[i] = c3d;
       } else {
         existing.setMeta("board", i);
-        existing.setFrontTexture(this.atlas.getPlayingCardFace(data.suit, data.rank));
+        existing.setFrontTexture(this.getFaceTex(data));
         existing.isSpringEnabled = true;
       }
     }
@@ -967,10 +1157,23 @@ export class TabletopDirector {
 
     for (let i = 0; i < this.handCards.length; i++) {
       const c = this.handCards[i];
-      if (i === this.selectedModifierIndex) c.setHalo("selected");
-      else if (i === this.hoveredHandIndex && !this.isAnimating && !this.isWelcomeIdle)
+      if (i === this.selectedModifierIndex) {
+        c.setHalo("selected");
+      } else if (i === this.hoveredCraftPartnerIndex) {
+        c.setHalo("craft_partner");
+      } else if (
+        this.state &&
+        this.selectedModifierIndex !== null &&
+        this.state.hand[this.selectedModifierIndex] &&
+        this.state.hand[i] &&
+        getCraftRecipe(this.state.hand[this.selectedModifierIndex], this.state.hand[i]) !== null
+      ) {
+        c.setHalo("craft_partner");
+      } else if (i === this.hoveredHandIndex && !this.isAnimating && !this.isWelcomeIdle) {
         c.setHalo("hover");
-      else c.setHalo("none");
+      } else {
+        c.setHalo("none");
+      }
     }
   }
 
@@ -979,12 +1182,13 @@ export class TabletopDirector {
       const { boardIndex, card } = this.previewedCardBackup;
       const mesh = this.boardCards[boardIndex];
       if (mesh) {
-        mesh.setFrontTexture(this.atlas.getPlayingCardFace(card.suit, card.rank, false));
+        mesh.setFrontTexture(this.getFaceTex(card, false));
       }
       this.previewedCardBackup = null;
     }
     this.previewRibbons.clear();
     this.callbacks.onHoverPreview(null, null);
+    this.callbacks.onCraftHoverPreview(null);
   }
 
   private updateHoverPreview(boardIndex: number | null): void {
@@ -1003,7 +1207,7 @@ export class TabletopDirector {
     if (!mod) return;
 
     let preview: MovePreview;
-    if (mod.category === "swap") {
+    if (mod.category === "swap" || mod.category === "clone") {
       if (this.swapFirstIndex === null) {
         preview = previewMove(this.state, this.selectedModifierIndex, boardIndex);
         this.callbacks.onHoverPreview(preview, boardIndex);
@@ -1015,6 +1219,14 @@ export class TabletopDirector {
         this.swapFirstIndex,
         boardIndex,
       );
+      if (mod.category === "clone" && preview.valid && preview.previewCard) {
+        const original = this.state.board[boardIndex];
+        const mesh = this.boardCards[boardIndex];
+        if (mesh) {
+          this.previewedCardBackup = { boardIndex, card: original };
+          mesh.setFrontTexture(this.getFaceTex(preview.previewCard, true));
+        }
+      }
       if (preview.valid && preview.matchedLines.length > 0) {
         this.previewRibbons.setLines(preview.matchedLines, 0.014);
       }
@@ -1028,9 +1240,7 @@ export class TabletopDirector {
       const mesh = this.boardCards[boardIndex];
       if (mesh) {
         this.previewedCardBackup = { boardIndex, card: original };
-        mesh.setFrontTexture(
-          this.atlas.getPlayingCardFace(preview.previewCard.suit, preview.previewCard.rank, true),
-        );
+        mesh.setFrontTexture(this.getFaceTex(preview.previewCard, true));
       }
       if (preview.matchedLines.length > 0) {
         this.previewRibbons.setLines(preview.matchedLines, 0.014);
@@ -1082,6 +1292,18 @@ export class TabletopDirector {
       }
 
       return null;
+    };
+
+    const getHandHitIgnoring = (clientX: number, clientY: number, ignoreIndex: number): number | null => {
+      const rect = el.getBoundingClientRect();
+      this.pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      this.pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+      const otherMeshes = this.handCards
+        .filter((_, idx) => idx !== ignoreIndex)
+        .map((c) => c.mesh);
+      const hits = this.raycaster.intersectObjects(otherMeshes, false);
+      return hits.length > 0 ? (hits[0].object.userData.index as number) : null;
     };
 
     const getBoardHitIgnoringHand = (clientX: number, clientY: number): number | null => {
@@ -1158,6 +1380,33 @@ export class TabletopDirector {
             }
           }
 
+          // Check drag-over another hand ticket for In-Hand Crafting / Fusion!
+          const otherHandHit = getHandHitIgnoring(e.clientX, e.clientY, this.selectedModifierIndex);
+          const dragMod = this.state.hand[this.selectedModifierIndex];
+          const partnerMod = otherHandHit !== null ? this.state.hand[otherHandHit] : null;
+          const recipe = dragMod && partnerMod ? getCraftRecipe(dragMod, partnerMod) : null;
+
+          if (recipe && otherHandHit !== null) {
+            if (this.hoveredCraftPartnerIndex !== otherHandHit) {
+              this.hoveredCraftPartnerIndex = otherHandHit;
+              this.hoveredBoardIndex = null;
+              this.clearPreview();
+              this.callbacks.onCraftHoverPreview({
+                firstIndex: this.selectedModifierIndex,
+                secondIndex: otherHandHit,
+                recipe,
+              });
+              this.sound.playHover();
+              this.refreshHalos();
+            }
+            el.style.cursor = "copy";
+            return;
+          } else if (this.hoveredCraftPartnerIndex !== null) {
+            this.hoveredCraftPartnerIndex = null;
+            this.callbacks.onCraftHoverPreview(null);
+            this.refreshHalos();
+          }
+
           const boardHit = getBoardHitIgnoringHand(e.clientX, e.clientY);
           if (boardHit !== this.hoveredBoardIndex) {
             this.hoveredBoardIndex = boardHit;
@@ -1214,18 +1463,33 @@ export class TabletopDirector {
       if (this.isDragging && this.selectedModifierIndex !== null) {
         const modIdx = this.selectedModifierIndex;
         const mod = this.state.hand[modIdx];
+        const craftTarget = getHandHitIgnoring(e.clientX, e.clientY, modIdx);
         const boardHit = getBoardHitIgnoringHand(e.clientX, e.clientY);
         this.isDragging = false;
         this.pointerDownHandIndex = null;
+        this.hoveredCraftPartnerIndex = null;
         this.clearPreview();
 
+        // In-hand drag-to-craft drop
+        if (craftTarget !== null && mod && this.state.hand[craftTarget]) {
+          const recipe = getCraftRecipe(mod, this.state.hand[craftTarget]);
+          if (recipe) {
+            this.callbacks.onCraftTickets(modIdx, craftTarget);
+            return;
+          }
+        }
+
         if (boardHit !== null && mod) {
-          if (mod.category === "swap") {
+          if (mod.category === "swap" || mod.category === "clone") {
             this.swapFirstIndex = boardHit;
             this.sound.playSelect();
             this.layoutAllTargets();
             this.refreshHalos();
             this.emitSelection();
+            return;
+          }
+          if (mod.category === "wild") {
+            this.callbacks.onApplyWild(modIdx, boardHit);
             return;
           }
           this.callbacks.onApplyModifier(modIdx, boardHit);
@@ -1299,7 +1563,7 @@ export class TabletopDirector {
       const mod = this.state.hand[this.selectedModifierIndex];
       if (!mod) return;
 
-      if (mod.category === "swap") {
+      if (mod.category === "swap" || mod.category === "clone") {
         if (this.swapFirstIndex === null) {
           this.swapFirstIndex = boardIndex;
           this.sound.playSelect();
@@ -1315,13 +1579,20 @@ export class TabletopDirector {
         } else {
           const validNeighbors = getAdjacentIndices(this.swapFirstIndex);
           if (validNeighbors.includes(boardIndex)) {
-            this.callbacks.onApplySwap(
-              this.selectedModifierIndex,
-              this.swapFirstIndex,
-              boardIndex,
-            );
+            if (mod.category === "swap") {
+              this.callbacks.onApplySwap(
+                this.selectedModifierIndex,
+                this.swapFirstIndex,
+                boardIndex,
+              );
+            } else {
+              this.callbacks.onApplyClone(
+                this.selectedModifierIndex,
+                this.swapFirstIndex,
+                boardIndex,
+              );
+            }
           } else {
-            // Re-anchor swap selection to the newly clicked card for smooth feel
             this.swapFirstIndex = boardIndex;
             this.sound.playSelect();
             this.layoutBoardTargets();
@@ -1329,6 +1600,11 @@ export class TabletopDirector {
             this.emitSelection();
           }
         }
+        return;
+      }
+
+      if (mod.category === "wild") {
+        this.callbacks.onApplyWild(this.selectedModifierIndex, boardIndex);
         return;
       }
 

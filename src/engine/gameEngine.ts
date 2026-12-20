@@ -1,9 +1,12 @@
+import { getCraftRecipe } from "./crafting";
+import { doesWaveSatisfyOrder, pickNextOrder } from "./orders";
 import { evaluateFiveCardHand, findAllMatchingLines } from "./poker";
-import { hashSeed, shuffle } from "./rng";
+import { hashSeed, nextInt, shuffle } from "./rng";
 import {
   BOARD_COLS,
   BOARD_ROWS,
   BOARD_SIZE,
+  CENTER_TILE_INDEX,
   MATCHING_LINES,
   MAX_CASCADE_WAVES,
   MAX_HISTORY_ENTRIES,
@@ -14,6 +17,7 @@ import {
   areAdjacent,
   coordsToIndex,
   getRuleSet,
+  getStreakMultiplier,
   wrapRank,
   wrapSuit,
 } from "./rules";
@@ -71,7 +75,7 @@ function drawPlayingCard(
   return [card, workingDeck, state];
 }
 
-function createModifierCard(kind: ModifierKind, gen: IdGen): ModifierCard {
+export function createModifierCard(kind: ModifierKind, gen: IdGen): ModifierCard {
   const template = MODIFIER_TEMPLATES[kind];
   return {
     id: nextCardId(gen, "m"),
@@ -108,10 +112,6 @@ function boardHasMatch(board: readonly PlayingCard[], ruleSet: RuleSet): boolean
   return false;
 }
 
-/**
- * Deterministic fallback scrubber if 100 random shuffles still contain a match.
- * Nudges one card in each matching line until the board is guaranteed match-free.
- */
 function scrubInitialMatches(board: PlayingCard[], ruleSet: RuleSet): void {
   for (let pass = 0; pass < 40; pass++) {
     let changed = false;
@@ -180,6 +180,10 @@ export function createGame(
     hand.push(mod);
   }
 
+  const orderPick = pickNextOrder(rngState, gen.seq);
+  rngState = orderPick.rngState;
+  gen.seq = orderPick.idSeq;
+
   return {
     version: 2,
     mode,
@@ -197,11 +201,16 @@ export function createGame(
     matchHistory: [],
     isGameOver: false,
     activePerks: activePerks.slice(),
+    streak: 0,
+    bonusTileIndex: CENTER_TILE_INDEX,
+    activeOrder: orderPick.order,
     runBestHand: null,
     runLongestCombo: 0,
     runHighestTurn: 0,
     runCardsCleared: 0,
     runHandsMatched: 0,
+    runMaxStreak: 0,
+    runOrdersCompleted: 0,
   };
 }
 
@@ -219,6 +228,12 @@ export function applyCardModification(
     return {
       ...card,
       suit: wrapSuit(card.suit + (modifier.amount ?? 0)),
+    };
+  }
+  if (modifier.category === "wild") {
+    return {
+      ...card,
+      isWild: true,
     };
   }
   return { ...card };
@@ -251,7 +266,6 @@ function applyGravityPass(
   for (let col = 0; col < BOARD_COLS; col++) {
     let writeRow = BOARD_ROWS - 1;
 
-    // 1. Shift existing board cards down
     for (let row = BOARD_ROWS - 1; row >= 0; row--) {
       const card = grid[row][col];
       if (card !== null) {
@@ -270,7 +284,6 @@ function applyGravityPass(
       }
     }
 
-    // 2. Refill empty slots from River (first card entering) then Deck (above River)
     let skyOffset = 0;
     for (let row = writeRow; row >= 0; row--) {
       if (river[col] !== null) {
@@ -300,7 +313,6 @@ function applyGravityPass(
     }
   }
 
-  // 3. Refill depleted River slots
   const finalRiver: PlayingCard[] = [];
   for (let col = 0; col < BOARD_COLS; col++) {
     if (river[col] === null) {
@@ -328,17 +340,37 @@ function finalizeTurn(
   ruleSet: RuleSet,
   events: GameEvent[],
   gen: IdGen,
-  turnScoreStart: number,
+  turnScore: number,
   maxWave: number,
+  bonusTileClaimed: boolean,
 ): ActionResult {
-  const turnScore = turnScoreStart;
   const runHighestTurn = Math.max(working.runHighestTurn, turnScore);
   const runLongestCombo = Math.max(working.runLongestCombo, maxWave);
+
+  // Hot-Hand Streak Heat: consecutive scoring turns build ×1.0 → ×3.0
+  const nextStreak = maxWave > 0 ? working.streak + 1 : 0;
+  const runMaxStreak = Math.max(working.runMaxStreak, nextStreak);
+
+  // Relocate Bonus Star ×2 tile if claimed during this turn
+  let bonusTileIndex = working.bonusTileIndex;
+  let rngState = working.rngState;
+  if (bonusTileClaimed) {
+    let pick: number;
+    [pick, rngState] = nextInt(rngState, BOARD_SIZE - 1);
+    if (pick >= bonusTileIndex) pick += 1;
+    events.push({ type: "BONUS_TILE_MOVED", fromIndex: bonusTileIndex, toIndex: pick });
+    bonusTileIndex = pick;
+  }
+
   const isGameOver =
     working.hand.length === 0 && working.specialGauge < ruleSet.snipCost;
 
   const finalState: GameState = {
     ...working,
+    rngState,
+    bonusTileIndex,
+    streak: nextStreak,
+    runMaxStreak,
     nextIdSeq: gen.seq,
     turn: isGameOver ? working.turn : working.turn + 1,
     isGameOver,
@@ -374,8 +406,10 @@ function resolveCascades(
     matchHistory: initialState.matchHistory.slice(),
   };
 
+  const streakMult = getStreakMultiplier(working.streak);
   let turnScore = 0;
   let maxWave = 0;
+  let bonusTileClaimed = false;
 
   for (let wave = 1; wave <= MAX_CASCADE_WAVES; wave++) {
     const matchedLines = findAllMatchingLines(
@@ -383,6 +417,8 @@ function resolveCascades(
       ruleSet,
       wave,
       working.activePerks,
+      streakMult,
+      working.bonusTileIndex,
     );
     if (matchedLines.length === 0) break;
 
@@ -390,6 +426,7 @@ function resolveCascades(
     const clearedSet = new Set<number>();
     let waveScore = 0;
     let maxHandReward = 0;
+    let maxHandBaseScore = 0;
     let totalGaugeGain = 0;
 
     let runBestHand = working.runBestHand;
@@ -397,6 +434,7 @@ function resolveCascades(
 
     for (const line of matchedLines) {
       waveScore += line.finalScore;
+      if (line.hasBonusTile) bonusTileClaimed = true;
       for (const idx of line.cardIndices) {
         clearedSet.add(idx);
       }
@@ -404,6 +442,9 @@ function resolveCascades(
       const handReward = ruleSet.handModifierRewards[line.handRank];
       if (handReward > maxHandReward) {
         maxHandReward = handReward;
+      }
+      if (line.baseScore > maxHandBaseScore) {
+        maxHandBaseScore = line.baseScore;
       }
 
       totalGaugeGain += ruleSet.handGaugeCharges[line.handRank];
@@ -434,15 +475,24 @@ function resolveCascades(
 
     const modifiersAwarded: ModifierCard[] = [];
     for (let i = 0; i < modsToDraw; i++) {
-      let drawn: ModifierCard;
-      [drawn, working.modifierBag, working.rngState] = drawModifier(
-        working.modifierBag,
-        ruleSet,
-        working.rngState,
-        gen,
-      );
-      modifiersAwarded.push(drawn);
-      working.hand.push(drawn);
+      // Full House+ upgrades the first reward ticket into a Golden Ticket (★ Wild or ⧉ Clone)!
+      if (i === 0 && maxHandBaseScore >= 1200) {
+        let pick: number;
+        [pick, working.rngState] = nextInt(working.rngState, 2);
+        const golden = createModifierCard(pick === 0 ? "wild" : "clone", gen);
+        modifiersAwarded.push(golden);
+        working.hand.push(golden);
+      } else {
+        let drawn: ModifierCard;
+        [drawn, working.modifierBag, working.rngState] = drawModifier(
+          working.modifierBag,
+          ruleSet,
+          working.rngState,
+          gen,
+        );
+        modifiersAwarded.push(drawn);
+        working.hand.push(drawn);
+      }
     }
 
     const gaugeBefore = working.specialGauge;
@@ -468,6 +518,38 @@ function resolveCascades(
       modifiersAwarded,
     });
 
+    // Check pinned Paper Order completion
+    if (doesWaveSatisfyOrder(working.activeOrder, wave, matchedLines)) {
+      const completedOrder = working.activeOrder;
+      working.score += completedOrder.rewardPoints;
+      turnScore += completedOrder.rewardPoints;
+      working.runOrdersCompleted += 1;
+
+      let rewardTicket: ModifierCard | null = null;
+      let gaugeBonus = 0;
+      if (working.hand.length < ruleSet.maxHandSize) {
+        rewardTicket = createModifierCard(completedOrder.rewardTicket, gen);
+        working.hand.push(rewardTicket);
+      } else {
+        gaugeBonus = 35;
+        working.specialGauge = Math.min(100, working.specialGauge + gaugeBonus);
+      }
+
+      const nextPick = pickNextOrder(working.rngState, gen.seq, completedOrder.kind);
+      working.rngState = nextPick.rngState;
+      gen.seq = nextPick.idSeq;
+      working.activeOrder = nextPick.order;
+
+      events.push({
+        type: "ORDER_COMPLETED",
+        order: completedOrder,
+        bonusPoints: completedOrder.rewardPoints,
+        rewardTicket,
+        gaugeBonus,
+        nextOrder: nextPick.order,
+      });
+    }
+
     const boardWithNulls: (PlayingCard | null)[] = working.board.slice();
     for (const idx of clearedIndices) {
       boardWithNulls[idx] = null;
@@ -492,7 +574,7 @@ function resolveCascades(
     });
   }
 
-  return finalizeTurn(working, ruleSet, events, gen, turnScore, maxWave);
+  return finalizeTurn(working, ruleSet, events, gen, turnScore, maxWave, bonusTileClaimed);
 }
 
 export function playValueOrSuitModifier(
@@ -509,7 +591,7 @@ export function playValueOrSuitModifier(
   }
 
   const modifier = state.hand[modifierIndex];
-  if (modifier.category === "swap") {
+  if (modifier.category === "swap" || modifier.category === "clone" || modifier.category === "wild") {
     return { state, events: [] };
   }
 
@@ -542,6 +624,92 @@ export function playValueOrSuitModifier(
   };
 
   return resolveCascades(working, ruleSet, events, gen);
+}
+
+export function playWildModifier(
+  state: GameState,
+  modifierIndex: number,
+  boardIndex: number,
+): ActionResult {
+  if (state.isGameOver) return { state, events: [] };
+  if (modifierIndex < 0 || modifierIndex >= state.hand.length) {
+    return { state, events: [] };
+  }
+  if (boardIndex < 0 || boardIndex >= BOARD_SIZE) {
+    return { state, events: [] };
+  }
+  const modifier = state.hand[modifierIndex];
+  if (modifier.category !== "wild") return { state, events: [] };
+
+  const ruleSet = getRuleSet(state.mode);
+  const gen: IdGen = { seq: state.nextIdSeq };
+  const before = state.board[boardIndex];
+  const after: PlayingCard = { ...before, isWild: true };
+
+  const nextBoard = state.board.slice();
+  nextBoard[boardIndex] = after;
+
+  const nextHand = state.hand.slice();
+  nextHand.splice(modifierIndex, 1);
+
+  const events: GameEvent[] = [
+    {
+      type: "CARD_WILDED",
+      modifierId: modifier.id,
+      modifierIndex,
+      boardIndex,
+      before,
+      after,
+    },
+  ];
+
+  return resolveCascades({ ...state, board: nextBoard, hand: nextHand }, ruleSet, events, gen);
+}
+
+export function playCloneModifier(
+  state: GameState,
+  modifierIndex: number,
+  sourceBoardIndex: number,
+  targetBoardIndex: number,
+): ActionResult {
+  if (state.isGameOver) return { state, events: [] };
+  if (modifierIndex < 0 || modifierIndex >= state.hand.length) {
+    return { state, events: [] };
+  }
+  const modifier = state.hand[modifierIndex];
+  if (modifier.category !== "clone") return { state, events: [] };
+  if (!areAdjacent(sourceBoardIndex, targetBoardIndex)) return { state, events: [] };
+
+  const ruleSet = getRuleSet(state.mode);
+  const gen: IdGen = { seq: state.nextIdSeq };
+  const source = state.board[sourceBoardIndex];
+  const existingTarget = state.board[targetBoardIndex];
+  const after: PlayingCard = {
+    id: existingTarget.id,
+    rank: source.rank,
+    suit: source.suit,
+    ...(source.isWild ? { isWild: true } : {}),
+  };
+
+  const nextBoard = state.board.slice();
+  nextBoard[targetBoardIndex] = after;
+
+  const nextHand = state.hand.slice();
+  nextHand.splice(modifierIndex, 1);
+
+  const events: GameEvent[] = [
+    {
+      type: "CARD_CLONED",
+      modifierId: modifier.id,
+      modifierIndex,
+      sourceIndex: sourceBoardIndex,
+      targetIndex: targetBoardIndex,
+      source,
+      after,
+    },
+  ];
+
+  return resolveCascades({ ...state, board: nextBoard, hand: nextHand }, ruleSet, events, gen);
 }
 
 export function playSwapModifier(
@@ -585,13 +753,61 @@ export function playSwapModifier(
     },
   ];
 
-  const working: GameState = {
+  return resolveCascades({ ...state, board: nextBoard, hand: nextHand }, ruleSet, events, gen);
+}
+
+/**
+ * In-Hand Ticket Crafting / Fusion: fuses two compatible modifier tickets into one upgraded ticket.
+ * Does NOT advance the turn and does NOT break Streak Heat.
+ */
+export function craftHandModifiers(
+  state: GameState,
+  firstIndex: number,
+  secondIndex: number,
+): ActionResult {
+  if (state.isGameOver) return { state, events: [] };
+  if (
+    firstIndex === secondIndex ||
+    firstIndex < 0 ||
+    firstIndex >= state.hand.length ||
+    secondIndex < 0 ||
+    secondIndex >= state.hand.length
+  ) {
+    return { state, events: [] };
+  }
+
+  const modA = state.hand[firstIndex];
+  const modB = state.hand[secondIndex];
+  const recipe = getCraftRecipe(modA, modB);
+  if (!recipe) return { state, events: [] };
+
+  const gen: IdGen = { seq: state.nextIdSeq };
+  const crafted = createModifierCard(recipe.resultKind, gen);
+
+  const low = Math.min(firstIndex, secondIndex);
+  const high = Math.max(firstIndex, secondIndex);
+  const nextHand = state.hand.slice();
+  nextHand.splice(high, 1);
+  nextHand.splice(low, 1, crafted);
+
+  const nextState: GameState = {
     ...state,
-    board: nextBoard,
     hand: nextHand,
+    nextIdSeq: gen.seq,
   };
 
-  return resolveCascades(working, ruleSet, events, gen);
+  return {
+    state: nextState,
+    events: [
+      {
+        type: "TICKETS_CRAFTED",
+        firstIndex,
+        secondIndex,
+        consumedIds: [modA.id, modB.id],
+        crafted,
+      },
+    ],
+  };
 }
 
 /**
@@ -643,7 +859,7 @@ export function useSpecialSnip(
 
 /**
  * Special Ability (50% gauge): Redraw entire modifier hand with fresh bag draws.
- * Does not end the turn or clear the board.
+ * Does not end the turn, does not break Streak Heat, and does not clear the board.
  */
 export function useSpecialRedraw(state: GameState): ActionResult {
   if (state.isGameOver) return { state, events: [] };
@@ -680,9 +896,6 @@ export function useSpecialRedraw(state: GameState): ActionResult {
   };
 }
 
-/**
- * Dev-only helper: directly cycle a card's rank or suit (used via ?dev=true).
- */
 export function devMutateCard(
   state: GameState,
   boardIndex: number,

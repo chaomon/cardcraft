@@ -451,6 +451,92 @@ button:focus-visible {
   animation: stampBounce 0.35s ease;
 }
 
+.streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: linear-gradient(180deg, #f5b942, #e07638);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--paper-ivory);
+  box-shadow: 0 3px 0 #9e4518, var(--shadow-layer);
+}
+
+/* Pinned Paper Order Card (Desktop left margin under ribbons) */
+.order-card {
+  pointer-events: auto;
+  position: absolute;
+  top: max(108px, calc(env(safe-area-inset-top) + 98px));
+  left: max(18px, env(safe-area-inset-left));
+  width: 176px;
+  background: var(--paper-ivory);
+  border: 2.5px solid #e0c178;
+  border-radius: 14px;
+  padding: 9px 12px 10px;
+  box-shadow: 0 4px 0 #cca654, var(--shadow-layer);
+}
+
+.mode-hard .order-card {
+  background: var(--hard-surface);
+  border-color: var(--hard-rose);
+  color: #faf3e2;
+  box-shadow: 0 4px 0 #5b3746, var(--shadow-layer);
+}
+
+.order-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #9e6c11;
+}
+
+.mode-hard .order-label {
+  color: #f6cd7a;
+}
+
+.order-title {
+  margin-top: 3px;
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.order-reward {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--paper-clover);
+}
+
+.mode-hard .order-reward {
+  color: #a9df9f;
+}
+
+.order-ticket-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #fff;
+}
+
+.order-ticket-tag.wild {
+  background: #d99b1e;
+}
+
+.order-ticket-tag.clone {
+  background: #d17435;
+}
+
 /* Stacked 3-Layer Pressable Cut-Paper Action Buttons */
 .actions-paper-stack {
   pointer-events: auto;
@@ -549,6 +635,78 @@ button:focus-visible {
   background: #e9e0f2;
   border-color: #8e69a1;
   color: #462e54;
+}
+
+.clone-pill {
+  background: #fdebd8;
+  border-color: #d98043;
+  color: #6b310a;
+}
+
+.wild-pill {
+  background: #fff3c2;
+  border-color: #d99b1e;
+  color: #634004;
+}
+
+.craft-pill {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #78350f;
+}
+
+.bonus-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #f59e0b;
+  color: #fff;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.order-pill-mobile {
+  display: none;
+  background: #fff7dc;
+  border-color: #d9b04e;
+  color: #5c400a;
+}
+
+.suit-cycle-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.suit-cycle-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.suit-cycle-arrow {
+  color: #8c7760;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.craft-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid #c27803;
+  background: #fde68a;
+  color: #6b3d00;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.craft-action-btn:hover {
+  background: #fcd34d;
 }
 
 .snip-pill {
@@ -1136,12 +1294,12 @@ button:focus-visible {
   border-radius: 999px;
 }
 
-.gameover-stats-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 14px 0 16px;
-}
+  .gameover-stats-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin: 14px 0 16px;
+  }
 
 .gameover-stats-row div {
   background: #f2e7cf;
@@ -1315,6 +1473,19 @@ button:focus-visible {
 
   .context-pill-slot {
     top: max(56px, calc(env(safe-area-inset-top) + 48px));
+  }
+
+  .order-card {
+    display: none;
+  }
+
+  .order-pill-mobile {
+    display: inline-flex;
+  }
+
+  .streak-badge {
+    font-size: 11px;
+    padding: 4px 7px;
   }
 
   .context-pill {

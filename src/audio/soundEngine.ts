@@ -500,6 +500,39 @@ export class SoundEngine {
     this.playTone({ freq: PENTATONIC_SCALE[5], duration: 0.38, gain: 0.065, delay: 0.25, reverb: 0.45 });
   }
 
+  public playCraft(): void {
+    // Tactile double paper fold + bright golden ascending 2-note chime
+    this.playNoise({ freq: 1400, sweepTo: 2600, q: 2.4, duration: 0.065, gain: 0.085, attack: 0.004, pan: -0.25 });
+    this.playNoise({ freq: 1900, sweepTo: 3200, q: 2.2, duration: 0.075, gain: 0.09, delay: 0.055, attack: 0.005, pan: 0.25 });
+    this.playTone({ freq: PENTATONIC_SCALE[4], duration: 0.42, gain: 0.09, delay: 0.09, type: "sine", reverb: 0.48 });
+    this.playTone({ freq: PENTATONIC_SCALE[7], duration: 0.56, gain: 0.095, delay: 0.16, type: "sine", reverb: 0.54 });
+    this.playTone({ freq: PENTATONIC_SCALE[7] * 2, duration: 0.36, gain: 0.025, delay: 0.18, type: "triangle", reverb: 0.52 });
+  }
+
+  public playOrderComplete(): void {
+    // Joyful warm Fmaj9 harp flourish through studio room reverb
+    const chord = [523.25, 659.25, 783.99, 1046.5];
+    for (let i = 0; i < chord.length; i++) {
+      this.playTone({
+        freq: chord[i],
+        duration: 0.65,
+        gain: 0.075,
+        delay: i * 0.065,
+        type: "sine",
+        pan: (i - 1.5) * 0.26,
+        reverb: 0.55,
+      });
+    }
+  }
+
+  public playWildStamp(): void {
+    // Crisp rubber-stamp thud + golden celesta sparkle
+    this.playTone({ freq: 170, slideTo: 72, duration: 0.09, gain: 0.11, type: "sine", reverb: 0.14 });
+    this.playNoise({ freq: 2100, sweepTo: 900, q: 2.4, duration: 0.05, gain: 0.08, attack: 0.003 });
+    this.playTone({ freq: PENTATONIC_SCALE[8], duration: 0.48, gain: 0.07, delay: 0.05, type: "sine", reverb: 0.55 });
+    this.playTone({ freq: PENTATONIC_SCALE[10], duration: 0.55, gain: 0.06, delay: 0.11, type: "triangle", reverb: 0.6 });
+  }
+
   public playGameOver(): void {
     // Gentle, peaceful descending felt-piano cadence (A4 → G4 → F4 → C4)
     const notes = [440.0, 392.0, 349.23, 261.63];

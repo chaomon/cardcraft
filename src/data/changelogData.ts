@@ -5,6 +5,17 @@ export interface ChangelogWeek {
 
 export const changelogData: ChangelogWeek[] = [
   {
+    week: "CardCraft v2.3 — Option B Suit Tickets & Strategy Pack",
+    updates: [
+      "Redesigned Suit Rotation tickets with Option B (horizontal 4-suit window + large directional arrow, Teal Next / Indigo Prev) and added a colored suit-cycle indicator in the selection pill.",
+      "Added Hot-Hand Streak Heat (×1.0 → ×3.0 across consecutive scoring turns, preserved on Redraw & Crafting).",
+      "Added a moving Golden ★ ×2 Star Bonus Tile on the 5×5 stage that doubles any line scoring through it.",
+      "Added Pinned Paper Orders (live mini-objectives awarding bonus points and Golden Tickets, or +35% gauge if hand is full).",
+      "Added rare Golden Tickets: ★ Wild Stamp (matches any rank & suit with exact O(1) poker evaluation) and ⧉ Clone (copies a card onto an adjacent neighbor). Full House+ also upgrades your first reward into a Golden Ticket!",
+      "Added In-Hand Ticket Crafting / Fusion (drag compatible tickets together or tap the one-tap Craft button inside the selection pill without ending your turn).",
+    ],
+  },
+  {
     week: "CardCraft v2.2 — Relaxing Music, Tactile SFX & Split-Screen Fix",
     updates: [
       "Added a relaxing procedural background soundtrack: warm felt piano, airy acoustic pad, and sparse kalimba motifs in sunlit F Major 9 (and a mellow D Dorian nocturne in Hard Mode).",

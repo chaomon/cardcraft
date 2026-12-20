@@ -23,7 +23,11 @@ Arrange cards on a **5×5 cut-paper diorama stage** by applying scalloped modifi
 
 - **Cross-Match Bonus**: Clearing 2+ lines in a single wave awards **+1 bonus modifier**.
 - **Cascades**: Consecutive matches triggered by falling cards multiply score by **×2, ×3, ×4…**.
-- **Fair Modifier Bag**: Draws from a shuffled 12-card bag (`+1/+1/-1/-1/+2/-2/+3/-3/↻/↺/⇄/⇄`).
+- **Hot-Hand Streak Heat**: Consecutive scoring turns build a multiplier (**×1.0 → ×1.5 → ×2.0 → ×2.5 → ×3.0**). Redraw and Crafting preserve your streak.
+- **Golden `×2` Star Tile**: A moving star tile on the 5×5 stage doubles any hand matching through it.
+- **Pinned Paper Orders**: Complete the active mini-objective for bonus points + a rare **Golden Ticket** (`★ Wild` or `⧉ Clone`).
+- **In-Hand Ticket Crafting**: Drag two compatible tickets together (or tap **Craft**) without ending your turn: `+1/+1 → +2`, `opposites → ⇄ Swap`, `Swap+Swap → ⧉ Clone`, `+3/+3 or same suits → ★ Wild`.
+- **Fair Modifier Bag**: Draws from a shuffled 12-card bag (`+1/+1/-1/-1/+2/-2/+3/-3/↻/↺/⇄/⇄`). Full House+ upgrades your first reward into a Golden Ticket!
 - **Adjacent Swap (`⇄`)**: Swaps strictly orthogonal neighboring cards (up/down/left/right).
 - **Special Gauge Tools**:
   - **Redraw (50%)**: Refreshes your entire hand from the modifier bag without ending your turn.

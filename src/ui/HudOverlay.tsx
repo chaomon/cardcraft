@@ -1,8 +1,14 @@
-import { formatCardShort } from "../engine/rules";
+import { findCraftPartners } from "../engine/crafting";
+import { RANK_LABELS, formatCardShort, getStreakMultiplier } from "../engine/rules";
 import type { GameState, MovePreview } from "../engine/types";
-import type { InteractionMode, SelectionSnapshot } from "../scene/TabletopDirector";
+import type {
+  CraftPreviewSnapshot,
+  InteractionMode,
+  SelectionSnapshot,
+} from "../scene/TabletopDirector";
 import {
   CloseIcon,
+  FlameIcon,
   HelpIcon,
   HomeIcon,
   LogIcon,
@@ -11,11 +17,12 @@ import {
   ScissorsIcon,
   SoundOffIcon,
   SoundOnIcon,
+  SparkleIcon,
+  StarIcon,
   StatsIcon,
   SuitPipIcon,
   TrophyIcon,
 } from "./icons";
-import { RANK_LABELS } from "../engine/rules";
 
 interface HudOverlayProps {
   state: GameState;
@@ -28,6 +35,7 @@ interface HudOverlayProps {
   allMuted: boolean;
   selection: SelectionSnapshot;
   hoverPreview: MovePreview | null;
+  craftPreview: CraftPreviewSnapshot | null;
   historyOpen: boolean;
   onToggleHistory: () => void;
   onToggleAudioPopover: () => void;
@@ -36,7 +44,11 @@ interface HudOverlayProps {
   onSetInteractionMode: (mode: InteractionMode) => void;
   onCancelSelection: () => void;
   onTriggerRedraw: () => void;
+  onCraftTickets: (firstIndex: number, secondIndex: number) => void;
 }
+
+const SUIT_CYCLE_CW: Array<0 | 1 | 2 | 3> = [0, 1, 2, 3];
+const SUIT_CYCLE_CCW: Array<0 | 1 | 2 | 3> = [0, 3, 2, 1];
 
 export const HudOverlay = ({
   state,
@@ -49,6 +61,7 @@ export const HudOverlay = ({
   allMuted,
   selection,
   hoverPreview,
+  craftPreview,
   historyOpen,
   onToggleHistory,
   onToggleAudioPopover,
@@ -57,16 +70,31 @@ export const HudOverlay = ({
   onSetInteractionMode,
   onCancelSelection,
   onTriggerRedraw,
+  onCraftTickets,
 }: HudOverlayProps) => {
   const isHard = state.mode === "hard";
   const isDaily = state.mode === "daily";
+  const streakMult = getStreakMultiplier(state.streak);
   const canRedraw = !isAnimating && !state.isGameOver && displayGauge >= 50 && state.hand.length > 0;
   const canSnip = !isAnimating && !state.isGameOver && displayGauge >= 100;
-  const selectedMod =
-    selection.selectedModifierIndex !== null ? state.hand[selection.selectedModifierIndex] : null;
+  const selectedIdx = selection.selectedModifierIndex;
+  const selectedMod = selectedIdx !== null ? state.hand[selectedIdx] : null;
+  const firstCraftPartner =
+    selectedIdx !== null && !isAnimating
+      ? findCraftPartners(state.hand, selectedIdx)[0] ?? null
+      : null;
 
   let promptContent: preact.JSX.Element | null = null;
-  if (selection.interactionMode === "snip") {
+  if (craftPreview) {
+    promptContent = (
+      <div className="context-pill craft-pill">
+        <SparkleIcon size={14} />
+        <span>
+          Drop to craft: <strong>{craftPreview.recipe.resultLabel}</strong>
+        </span>
+      </div>
+    );
+  } else if (selection.interactionMode === "snip") {
     promptContent = (
       <div className="context-pill snip-pill">
         <ScissorsIcon size={15} />
@@ -82,20 +110,38 @@ export const HudOverlay = ({
       <div className="context-pill match-pill">
         <strong>{names}!</strong>
         <span>+{hoverPreview.totalScore.toLocaleString()}</span>
+        {hoverPreview.hitsBonusTile && (
+          <span className="bonus-pill">
+            <StarIcon size={11} /> ×2
+          </span>
+        )}
         {hoverPreview.estimatedModifierGain > 0 && (
           <span className="pill-mod">+{hoverPreview.estimatedModifierGain} mod</span>
         )}
       </div>
     );
-  } else if (selectedMod?.category === "swap") {
+  } else if (selectedMod?.category === "swap" || selectedMod?.category === "clone") {
+    const isClone = selectedMod.category === "clone";
     promptContent = (
-      <div className="context-pill swap-pill">
+      <div className={`context-pill ${isClone ? "clone-pill" : "swap-pill"}`}>
         <span>
           {selection.swapFirstIndex === null
-            ? "Swap: tap first board card"
-            : "Swap: tap a cyan neighbor"}
+            ? isClone
+              ? "Clone: tap card to copy"
+              : "Swap: tap first board card"
+            : isClone
+              ? "Clone: tap a cyan neighbor"
+              : "Swap: tap a cyan neighbor"}
         </span>
-        <button className="pill-cancel" onClick={onCancelSelection} aria-label="Cancel swap">
+        {firstCraftPartner && selectedIdx !== null && (
+          <button
+            className="craft-action-btn"
+            onClick={() => onCraftTickets(selectedIdx, firstCraftPartner.partnerIndex)}
+          >
+            <SparkleIcon size={12} /> Craft {firstCraftPartner.recipe.resultLabel}
+          </button>
+        )}
+        <button className="pill-cancel" onClick={onCancelSelection} aria-label="Cancel selection">
           <CloseIcon size={14} />
         </button>
       </div>
@@ -108,12 +154,43 @@ export const HudOverlay = ({
         </span>
       </div>
     );
-  } else if (selectedMod) {
+  } else if (selectedMod?.category === "suit") {
+    const order = (selectedMod.amount ?? 1) > 0 ? SUIT_CYCLE_CW : SUIT_CYCLE_CCW;
     promptContent = (
       <div className="context-pill info-pill">
-        <span>
-          {selectedMod.title} — tap or drop on a card
+        <span className="suit-cycle-inline">
+          {order.map((s, idx) => (
+            <span key={s} className="suit-cycle-step">
+              <SuitPipIcon suit={s} size={14} />
+              {idx < 3 && <span className="suit-cycle-arrow">→</span>}
+            </span>
+          ))}
         </span>
+        {firstCraftPartner && selectedIdx !== null && (
+          <button
+            className="craft-action-btn"
+            onClick={() => onCraftTickets(selectedIdx, firstCraftPartner.partnerIndex)}
+          >
+            <SparkleIcon size={12} /> Craft {firstCraftPartner.recipe.resultLabel}
+          </button>
+        )}
+        <button className="pill-cancel" onClick={onCancelSelection} aria-label="Cancel selection">
+          <CloseIcon size={14} />
+        </button>
+      </div>
+    );
+  } else if (selectedMod) {
+    promptContent = (
+      <div className={`context-pill ${selectedMod.category === "wild" ? "wild-pill" : "info-pill"}`}>
+        <span>{selectedMod.title}</span>
+        {firstCraftPartner && selectedIdx !== null && (
+          <button
+            className="craft-action-btn"
+            onClick={() => onCraftTickets(selectedIdx, firstCraftPartner.partnerIndex)}
+          >
+            <SparkleIcon size={12} /> Craft {firstCraftPartner.recipe.resultLabel}
+          </button>
+        )}
         <button className="pill-cancel" onClick={onCancelSelection} aria-label="Cancel selection">
           <CloseIcon size={14} />
         </button>
@@ -122,6 +199,7 @@ export const HudOverlay = ({
   }
 
   const historyEntries = state.matchHistory.slice().reverse();
+  const order = state.activeOrder;
 
   return (
     <div className={`hud-root ${isHard ? "mode-hard" : isDaily ? "mode-daily" : ""}`}>
@@ -148,6 +226,13 @@ export const HudOverlay = ({
               <span className="turn-postit-value">{state.turn}</span>
             </div>
           </div>
+
+          {state.streak >= 1 && (
+            <div className="streak-badge" title={`Hot Hand Streak: ${state.streak} turns`}>
+              <FlameIcon size={13} />
+              <span>×{streakMult.toFixed(1)}</span>
+            </div>
+          )}
 
           {activeWave > 1 && <div className="combo-stamp">×{activeWave}</div>}
         </div>
@@ -202,8 +287,33 @@ export const HudOverlay = ({
         </nav>
       </header>
 
-      {/* CONTEXTUAL PROMPT / LIVE PREVIEW */}
-      {promptContent && <div className="context-pill-slot">{promptContent}</div>}
+      {/* PINNED PAPER ORDER CARD (Desktop left side, tucked cleanly under ribbons) */}
+      <aside className="order-card" aria-label="Current Order">
+        <div className="order-label">
+          <StarIcon size={11} />
+          <span>ORDER</span>
+        </div>
+        <div className="order-title">{order.title}</div>
+        <div className="order-reward">
+          <span>+{order.rewardPoints}</span>
+          <span className={`order-ticket-tag ${order.rewardTicket}`}>
+            {order.rewardTicket === "wild" ? "★ Wild" : "⧉ Clone"}
+          </span>
+        </div>
+      </aside>
+
+      {/* CONTEXTUAL PROMPT / LIVE PREVIEW / COMPACT MOBILE ORDER PILL */}
+      <div className="context-pill-slot">
+        {promptContent ?? (
+          <div className="context-pill order-pill-mobile">
+            <StarIcon size={12} />
+            <span>{order.title}</span>
+            <span className="pill-mod">
+              {order.rewardTicket === "wild" ? "★" : "⧉"} +{order.rewardPoints}
+            </span>
+          </div>
+        )}
+      </div>
 
       {/* SPECIAL GAUGE & CRAFT TOOLS */}
       <aside className="special-dock" aria-label="Special gauge and tools">
@@ -242,7 +352,7 @@ export const HudOverlay = ({
         </div>
       </aside>
 
-      {/* COLLAPSIBLE MATCH HISTORY RECEIPT */}
+      {/* COLLAPSIBLE MATCH HISTORY POCKET */}
       <div className="history-anchor">
         <button
           className={`history-toggle-btn ${historyOpen ? "open" : ""}`}
@@ -263,7 +373,7 @@ export const HudOverlay = ({
               </button>
             </div>
             {historyEntries.length === 0 ? (
-              <p className="receipt-empty">Match a 5-card line to start your receipt.</p>
+              <p className="receipt-empty">Match a 5-card line to start your pocket log.</p>
             ) : (
               <div className="receipt-list">
                 {historyEntries.map((entry) => (
@@ -278,8 +388,12 @@ export const HudOverlay = ({
                     <div className="receipt-cards">
                       {entry.cards.map((card) => (
                         <span key={card.id} className={`mini-card-pill suit-${card.suit}`}>
-                          {RANK_LABELS[card.rank]}
-                          <SuitPipIcon suit={card.suit} size={11} />
+                          {card.isWild ? "★" : (
+                            <>
+                              {RANK_LABELS[card.rank]}
+                              <SuitPipIcon suit={card.suit} size={11} />
+                            </>
+                          )}
                         </span>
                       ))}
                     </div>

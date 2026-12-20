@@ -101,6 +101,25 @@ export const HowToPlayModal = ({ mode, onClose }: { mode: GameMode; onClose: () 
         <strong>×2, ×3, ×4…</strong>!
       </p>
 
+      <h3>New Mechanics &amp; Strategy</h3>
+      <p>
+        <strong>Hot-Hand Streak:</strong> Scoring turns in a row builds a heat multiplier (
+        <strong>×1.5 → ×2.0 → ×2.5 → ×3.0</strong>). Non-scoring turns reset it; Redraw &amp;
+        Crafting preserve it.
+        <br />
+        <strong>Golden ★ ×2 Tile:</strong> One moving board slot doubles any line matching through
+        it!
+        <br />
+        <strong>Pinned Orders:</strong> Complete the live objective for bonus points + a rare{" "}
+        <strong>Golden Ticket</strong> (<strong>★ Wild</strong> stamps any rank &amp; suit;{" "}
+        <strong>⧉ Clone</strong> copies a card onto an adjacent neighbor). Full House+ also awards a
+        Golden Ticket!
+        <br />
+        <strong>In-Hand Crafting:</strong> Drag matching tickets together in hand (or tap the{" "}
+        <strong>Craft</strong> button) without spending a turn: <em>+1/+1 → +2</em>,{" "}
+        <em>opposites → ⇄ Swap</em>, <em>Swap+Swap → ⧉ Clone</em>, <em>+3/+3 or same suits → ★ Wild</em>.
+      </p>
+
       <h3>Special Gauge Tools</h3>
       <p>
         <strong>Redraw (50%):</strong> Replaces your current hand with fresh cards from the fair
@@ -144,6 +163,14 @@ export const StatsModal = ({ meta, onClose }: { meta: PersistedMeta; onClose: ()
         <li>
           <span>Longest Cascade</span>
           <strong>{meta.stats.longestCombo > 0 ? `×${meta.stats.longestCombo}` : "—"}</strong>
+        </li>
+        <li>
+          <span>Best Hot-Hand Streak</span>
+          <strong>{meta.stats.bestStreak > 0 ? `${meta.stats.bestStreak} turns` : "—"}</strong>
+        </li>
+        <li>
+          <span>Orders Completed</span>
+          <strong>{(meta.stats.totalOrdersCompleted || 0).toLocaleString()}</strong>
         </li>
         <li>
           <span>Hands Matched</span>
@@ -221,6 +248,14 @@ export const GameOverModal = ({
       <div>
         <span>Top Cascade</span>
         <strong>{state.runLongestCombo > 0 ? `×${state.runLongestCombo}` : "—"}</strong>
+      </div>
+      <div>
+        <span>Best Streak</span>
+        <strong>{state.runMaxStreak > 0 ? `${state.runMaxStreak}` : "—"}</strong>
+      </div>
+      <div>
+        <span>Orders</span>
+        <strong>{state.runOrdersCompleted}</strong>
       </div>
     </div>
 

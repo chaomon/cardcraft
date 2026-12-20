@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { CARD_CORNER_R, CARD_D, CARD_H, CARD_W, MOD_D, MOD_H, MOD_W } from "./constants";
 
-export type HaloMode = "none" | "selected" | "hover" | "match" | "swap_neighbor" | "snip";
+export type HaloMode = "none" | "selected" | "hover" | "match" | "swap_neighbor" | "snip" | "craft_partner";
 
 const HALO_COLORS: Record<Exclude<HaloMode, "none">, number> = {
   selected: 0xe6ae4c,
@@ -9,6 +9,7 @@ const HALO_COLORS: Record<Exclude<HaloMode, "none">, number> = {
   match: 0xffcf40,
   swap_neighbor: 0x22c8d8,
   snip: 0xd64d4d,
+  craft_partner: 0xf59e0b,
 };
 
 function createRoundedCardShape(w: number, h: number, r: number): THREE.Shape {
@@ -290,7 +291,12 @@ export class Card3D {
   }
 
   public update(dt: number, elapsed: number): void {
-    if (this.haloMode === "swap_neighbor" || this.haloMode === "snip" || this.haloMode === "match") {
+    if (
+      this.haloMode === "swap_neighbor" ||
+      this.haloMode === "snip" ||
+      this.haloMode === "match" ||
+      this.haloMode === "craft_partner"
+    ) {
       this.haloMat.opacity = 0.6 + 0.3 * Math.sin(elapsed * 7.2);
     }
     if (!this.isSpringEnabled) return;

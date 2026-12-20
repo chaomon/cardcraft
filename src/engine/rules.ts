@@ -12,6 +12,7 @@ import type {
 export const BOARD_COLS = 5;
 export const BOARD_ROWS = 5;
 export const BOARD_SIZE = BOARD_COLS * BOARD_ROWS;
+export const CENTER_TILE_INDEX = 12;
 export const RIVER_SIZE = BOARD_COLS;
 export const MAX_HISTORY_ENTRIES = 12;
 export const MAX_CASCADE_WAVES = 20;
@@ -141,7 +142,13 @@ export const MODIFIER_TEMPLATES: Record<ModifierKind, ModifierTemplate> = {
   suit_cw: { kind: "suit_cw", label: "↻", title: "Next suit (♠→♥→♣→♦)", category: "suit", amount: 1 },
   suit_ccw: { kind: "suit_ccw", label: "↺", title: "Prev suit (♠→♦→♣→♥)", category: "suit", amount: -1 },
   swap: { kind: "swap", label: "⇄", title: "Swap 2 adjacent cards", category: "swap" },
+  wild: { kind: "wild", label: "★", title: "Stamp Wild Card (any rank & suit)", category: "wild" },
+  clone: { kind: "clone", label: "⧉", title: "Clone card onto adjacent neighbor", category: "clone" },
 };
+
+export function getStreakMultiplier(streak: number): number {
+  return Math.min(3.0, 1 + Math.max(0, streak) * 0.5);
+}
 
 export function getRuleSet(mode: GameMode): RuleSet {
   const isHard = mode === "hard";
@@ -207,6 +214,7 @@ export function wrapSuit(suit: number): Suit {
   return (((suit % SUIT_COUNT) + SUIT_COUNT) % SUIT_COUNT) as Suit;
 }
 
-export function formatCardShort(card: { rank: Rank; suit: Suit }): string {
+export function formatCardShort(card: { rank: Rank; suit: Suit; isWild?: boolean }): string {
+  if (card.isWild) return "★ WILD";
   return `${RANK_LABELS[card.rank]}${SUIT_SYMBOLS[card.suit]}`;
 }

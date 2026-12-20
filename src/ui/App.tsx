@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { SoundEngine } from "../audio/soundEngine";
 import {
+  craftHandModifiers,
   createGame,
   devMutateCard,
+  playCloneModifier,
   playSwapModifier,
   playValueOrSuitModifier,
+  playWildModifier,
   useSpecialRedraw,
   useSpecialSnip,
 } from "../engine/gameEngine";
@@ -12,6 +15,7 @@ import { getDailySeedLabel } from "../engine/rng";
 import type { GameMode, GameState, MovePreview } from "../engine/types";
 import {
   TabletopDirector,
+  type CraftPreviewSnapshot,
   type InteractionMode,
   type ScreenCallout,
   type SelectionSnapshot,
@@ -58,6 +62,7 @@ export const App = () => {
   const [isAnimating, setIsAnimating] = useState(false);
   const [selection, setSelection] = useState<SelectionSnapshot>(EMPTY_SELECTION);
   const [hoverPreview, setHoverPreview] = useState<MovePreview | null>(null);
+  const [craftPreview, setCraftPreview] = useState<CraftPreviewSnapshot | null>(null);
   const [callouts, setCallouts] = useState<ScreenCallout[]>([]);
   const [activeModal, setActiveModal] = useState<ModalKind>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -88,9 +93,17 @@ export const App = () => {
 
     const deltaCleared = result.state.runCardsCleared - curr.runCardsCleared;
     const deltaHands = result.state.runHandsMatched - curr.runHandsMatched;
+    const deltaOrders = result.state.runOrdersCompleted - curr.runOrdersCompleted;
 
     stateRef.current = result.state;
-    const nextMeta = mergeRunIntoMeta(metaRef.current, result.state, deltaCleared, deltaHands, false);
+    const nextMeta = mergeRunIntoMeta(
+      metaRef.current,
+      result.state,
+      deltaCleared,
+      deltaHands,
+      false,
+      deltaOrders,
+    );
     metaRef.current = nextMeta;
     setMeta(nextMeta);
     savePersistedMeta(nextMeta);
@@ -140,6 +153,15 @@ export const App = () => {
       onApplySwap: (modIdx, firstIdx, secondIdx) => {
         commitAction((curr) => playSwapModifier(curr, modIdx, firstIdx, secondIdx));
       },
+      onApplyWild: (modIdx, boardIdx) => {
+        commitAction((curr) => playWildModifier(curr, modIdx, boardIdx));
+      },
+      onApplyClone: (modIdx, sourceIdx, targetIdx) => {
+        commitAction((curr) => playCloneModifier(curr, modIdx, sourceIdx, targetIdx));
+      },
+      onCraftTickets: (firstIdx, secondIdx) => {
+        commitAction((curr) => craftHandModifiers(curr, firstIdx, secondIdx));
+      },
       onSnipCard: (boardIdx) => {
         commitAction((curr) => useSpecialSnip(curr, boardIdx));
       },
@@ -154,6 +176,7 @@ export const App = () => {
       },
       onSelectionChange: (sel) => setSelection(sel),
       onHoverPreview: (preview) => setHoverPreview(preview),
+      onCraftHoverPreview: (craft) => setCraftPreview(craft),
       onAnimationChange: (animating) => {
         isAnimatingRef.current = animating;
         setIsAnimating(animating);
@@ -374,6 +397,7 @@ export const App = () => {
             allMuted={allMuted}
             selection={selection}
             hoverPreview={hoverPreview}
+            craftPreview={craftPreview}
             historyOpen={historyOpen}
             onToggleHistory={() => {
               soundRef.current?.unlock();
@@ -386,6 +410,10 @@ export const App = () => {
             onSetInteractionMode={handleSetInteractionMode}
             onCancelSelection={() => directorRef.current?.clearSelection()}
             onTriggerRedraw={handleTriggerRedraw}
+            onCraftTickets={(a, b) => {
+              soundRef.current?.unlock();
+              commitAction((curr) => craftHandModifiers(curr, a, b));
+            }}
           />
           <FloatingCallouts callouts={callouts} />
           {gameState.isGameOver && !isAnimating && (
