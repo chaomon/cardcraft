@@ -1,56 +1,56 @@
-# Endless Card Game
+# CardCraft
 
-A fast-paced, paper-craft themed card matching game where you use modifiers to create poker hands and score big!
+A tactile **3D paper-craft poker grid puzzle** built with a pure headless TypeScript engine, **Three.js** WebGL tabletop, **Preact** HUD overlay, and procedural **Web Audio** foley.
 
-## Game Overview
+## How to Play
 
-Cards are placed on a 5x5 grid. Your goal is to use modifier cards from your hand to change the value or suit of cards on the board, or swap them, to create five-card sets along rows, columns, or diagonals.
+Arrange cards on a **5×5 cut-paper diorama stage** by applying scalloped modifier tickets from your hand (tap or drag-and-drop) to build 5-card poker hands across any **row, column, or diagonal**. Matched lines clear, trigger gravity cascades fed by the **5-card River**, and earn new modifiers and **Special Gauge** charge.
 
-### Goal 
+### Poker Hand Ladder
 
-- Create five-card sets:
-    - **Royal Flush**: 10,000 pts
-    - **Straight Flush**: 6,000 pts
-    - **Four of a Kind**: 3,000 pts
-    - **Full House**: 1,000 pts
-    - **Flush**: 500 pts
-    - **Straight**: 100 pts
-    - **Two Pair**: 10 pts (Disabled in Hard Mode)
-- Get the highest score possible before your modifier cards run out!
+| Hand | Points | Modifier Reward | Gauge Charge |
+| :--- | ---: | :---: | :---: |
+| **Flush Five** | 15,000 | +3 | +100% |
+| **Royal Flush** | 10,000 | +3 | +100% |
+| **Five of a Kind** | 8,000 | +3 | +90% |
+| **Straight Flush** | 6,000 | +3 | +85% |
+| **Four of a Kind** | 3,000 | +2 | +65% |
+| **Full House** | 1,200 | +2 | +50% |
+| **Flush** | 600 | +2 | +40% |
+| **Straight** | 300 | +2 | +35% |
+| **Three of a Kind** | 150 | +1 | +25% |
+| **Two Pair** *(Normal/Daily)* | 50 | +1 | +15% |
 
-### Game Mechanics
-
-- **Game Board**: A 5x5 grid of cards.
-- **Preview Row**: Shows the next 5 cards that will enter the board when matches are made.
-- **Player Hand**: 
-    - Start with 4 modifier cards.
-    - Maximum hand size is 6 (5 in Hard Mode).
-    - Gain new modifiers by making matches.
-- **Modifier Cards**:
-    - **Value Modifiers**: -3, -2, -1, +1, +2, +3. Values cycle (e.g., King + 1 = Ace).
-    - **Suit Rotation**: Clockwise (↻) or Counter-Clockwise (↺).
-    - **Swap**: Exchange the positions of two adjacent cards.
-- **Special Gauge**: A vertical wooden gauge that fills as you score. At 100%, activate it with the **💥** button to destroy any card on the board, triggering a gravity cascade.
-- **Combos**: Consecutive matches in a single turn increase your score multiplier.
+- **Cross-Match Bonus**: Clearing 2+ lines in a single wave awards **+1 bonus modifier**.
+- **Cascades**: Consecutive matches triggered by falling cards multiply score by **×2, ×3, ×4…**.
+- **Fair Modifier Bag**: Draws from a shuffled 12-card bag (`+1/+1/-1/-1/+2/-2/+3/-3/↻/↺/⇄/⇄`).
+- **Adjacent Swap (`⇄`)**: Swaps strictly orthogonal neighboring cards (up/down/left/right).
+- **Special Gauge Tools**:
+  - **Redraw (50%)**: Refreshes your entire hand from the modifier bag without ending your turn.
+  - **Snip (100%)**: Removes any single card on the board to trigger a gravity cascade.
 
 ### Game Modes
 
-- **Normal Mode**: Standard gameplay with all hand types and a max hand size of 6.
-- **Hard Mode**: For an increased challenge, 'Two Pair' matches are disabled, and the maximum hand size is reduced to 5. Features a dark 'Skull' theme and high-contrast red score patch.
+- **Endless Mode**: All 10 hands enabled, max hand size 6.
+- **Hard Mode**: `Two Pair` disabled, max hand size 5, moody candlelit desk theme.
+- **Daily Challenge**: Deterministic daily UTC seed (`daily-YYYY-MM-DD`) with separate best score tracking.
 
-## Interface
+## Architecture
 
-The game features a unique **Paper-Craft UI**:
-- **Top HUD Bar**: Displays Score, Turn, and Game Actions in a cohesive paper and cardboard theme.
-- **Score Patch & Turn Post-it**: Key game metrics styled as physical notes pinned to the UI.
-- **Special Gauge**: A vertical wooden indicator on the side of the board.
-- **Match History**: Tracks your recent sets on a 'Ripped Receipt'.
-- **Stats**: View your personal bests and historical performance.
-- **Interactions**: Supports both drag-and-drop and tap-to-select for applying modifiers.
+- `src/engine/` — Pure deterministic TypeScript rules engine, seeded Mulberry32 PRNG, poker evaluator, cascade resolver, move previewer, and Roguelike-ready `RuleSet`/`Perk` interfaces.
+- `src/scene/` — Three.js 3D Cut-Paper Diorama stage, extruded die-cut cards & scalloped modifier tickets, HiDPI procedural canvas textures, folded River ledge, confetti particles, unified pointer drag/click raycasting, and responsive desktop/mobile camera rig.
+- `src/audio/` — Procedural Web Audio API foley engine.
+- `src/state/` — Versioned `localStorage` persistence with automatic v1 high-score migration and Resume support.
+- `src/ui/` — Lightweight mobile-first Paper-Craft Preact HUD, modals, and custom SVG iconography.
+- `tests/engine/` — Vitest unit tests covering poker evaluation, RNG determinism, economy balance, gravity cascades, Special tools, and v1→v2 migration.
 
-## Future Roadmap
+## Development
 
-- Additional Modifier types (e.g., Wildcards).
-- Streak bonuses for multiple sets in a row.
-- Global leaderboards.
-- More diverse sound design based on set types.
+```bash
+npm install
+npm run dev        # Start Vite dev server
+npm test           # Run Vitest unit tests
+npm run typecheck  # Strict TypeScript check
+npm run build      # Typecheck + production Vite build to dist/
+npm run preview    # Preview built app on port 8080
+```

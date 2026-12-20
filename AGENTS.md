@@ -1,17 +1,15 @@
-# Agent Rules
+# Agent Rules — CardCraft v2
 
-Follow these instructions based on the task:
+## Architecture Boundaries
+- **`src/engine/`**: Pure TypeScript ONLY. Zero DOM, Three.js, `Math.random()`, or `Date.now()` imports. All randomness must flow through `src/engine/rng.ts` (`rngState`).
+- **`src/scene/`**: Three.js 3D tabletop renderer and animation choreography. Must dispose all GPU geometries, materials, and textures on cleanup.
+- **`src/ui/`**: Thin Preact HUD and modal overlay. Keep rules logic out of components; call `src/engine/` and `TabletopDirector`.
+- **`src/state/`**: JSON-plain versioned persistence (`localStorage`). Never store `Set` instances or transient animation state.
 
-- **Coding tasks (implementing features, fixing bugs):**
-  Delegate to the `raphael` subagent.
-- **Reviewing and committing code:**
-  Delegate to the `donatello` subagent. When identifying new tasks or improvements, always create a formal GitHub issue using `gh issue create` instead of only creating local Markdown files.
-- **Designing, UX, and UI tasks:**
-  Delegate to the `michaelangelo` subagent.
-
-## Commit Rules
-
-Every time you commit changes:
-1. Review the changes.
-2. Update `src/changelogData.js` with the recent changes.
-3. Update `src/howToPlay.js` if the game mechanics or rules have changed.
+## Verification & Commits
+Before committing changes:
+1. Run `npm test` (Vitest unit tests — all must pass).
+2. Run `npm run typecheck` (`tsc --noEmit`).
+3. Run `npm run build` (`vite build`).
+4. Update `src/data/changelogData.ts` with user-facing changes.
+5. Update `src/ui/Modals.tsx` (`HowToPlayModal`) and `README.md` if game rules or scoring change.
