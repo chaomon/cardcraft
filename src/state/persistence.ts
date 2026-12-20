@@ -11,7 +11,11 @@ export interface PersistedMeta {
   hardHighScore: number;
   dailyHighScores: Record<string, number>;
   stats: RunStats;
-  muted: boolean;
+  muted: boolean; // legacy field retained for backward compatibility
+  musicMuted: boolean;
+  sfxMuted: boolean;
+  musicVolume: number;
+  sfxVolume: number;
 }
 
 const DEFAULT_STATS: RunStats = {
@@ -33,6 +37,10 @@ export function createDefaultMeta(): PersistedMeta {
     dailyHighScores: {},
     stats: { ...DEFAULT_STATS },
     muted: false,
+    musicMuted: false,
+    sfxMuted: false,
+    musicVolume: 0.45,
+    sfxVolume: 0.85,
   };
 }
 
@@ -90,6 +98,19 @@ export function loadPersistedMeta(storage: Storage = localStorage): PersistedMet
       const parsed = JSON.parse(raw) as Partial<PersistedMeta> | null;
       if (parsed && typeof parsed === "object") {
         const defaults = createDefaultMeta();
+        const legacyMuted = Boolean(parsed.muted);
+        const musicMuted =
+          typeof parsed.musicMuted === "boolean" ? parsed.musicMuted : legacyMuted;
+        const sfxMuted =
+          typeof parsed.sfxMuted === "boolean" ? parsed.sfxMuted : legacyMuted;
+        const musicVolume =
+          typeof parsed.musicVolume === "number" && Number.isFinite(parsed.musicVolume)
+            ? Math.max(0, Math.min(1, parsed.musicVolume))
+            : defaults.musicVolume;
+        const sfxVolume =
+          typeof parsed.sfxVolume === "number" && Number.isFinite(parsed.sfxVolume)
+            ? Math.max(0, Math.min(1, parsed.sfxVolume))
+            : defaults.sfxVolume;
         return {
           version: 2,
           normalHighScore: safeNumber(parsed.normalHighScore),
@@ -102,7 +123,11 @@ export function loadPersistedMeta(storage: Storage = localStorage): PersistedMet
             ...defaults.stats,
             ...(parsed.stats && typeof parsed.stats === "object" ? parsed.stats : {}),
           },
-          muted: Boolean(parsed.muted),
+          muted: musicMuted && sfxMuted,
+          musicMuted,
+          sfxMuted,
+          musicVolume,
+          sfxVolume,
         };
       }
     }

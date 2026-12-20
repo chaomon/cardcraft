@@ -128,6 +128,7 @@ export class TabletopDirector {
   private lastTime = 0;
   private elapsedTime = 0;
   private resizeObserver: ResizeObserver;
+  private viewportResizeHandler: () => void;
   private contextLostHandler: (e: Event) => void;
   private contextRestoredHandler: () => void;
   private disposed = false;
@@ -192,6 +193,8 @@ export class TabletopDirector {
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(this.container);
+    this.viewportResizeHandler = () => this.handleResize();
+    window.visualViewport?.addEventListener("resize", this.viewportResizeHandler);
     this.handleResize();
 
     this.lastTime = performance.now();
@@ -200,6 +203,10 @@ export class TabletopDirector {
 
   public setDevMode(enabled: boolean): void {
     this.isDevMode = enabled;
+  }
+
+  public refreshFraming(): void {
+    this.handleResize();
   }
 
   public setWelcomeIdle(idle: boolean): void {
@@ -1154,6 +1161,7 @@ export class TabletopDirector {
           const boardHit = getBoardHitIgnoringHand(e.clientX, e.clientY);
           if (boardHit !== this.hoveredBoardIndex) {
             this.hoveredBoardIndex = boardHit;
+            if (boardHit !== null) this.sound.playDragSlide();
             this.updateHoverPreview(boardHit);
             this.layoutBoardTargets();
             this.refreshHalos();
@@ -1337,40 +1345,80 @@ export class TabletopDirector {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.isCompact = w < 720 || w / h < 0.85;
+    // Exact 1:1 match with CSS @media (max-width: 720px)
+    this.isCompact = w <= 720;
     this.updateCameraFraming();
     if (this.state) {
       this.layoutHandTargets();
     }
   }
 
+  private measureSafeInsets(w: number, h: number): {
+    padTopPx: number;
+    padBottomPx: number;
+    padLeftPx: number;
+    padRightPx: number;
+  } {
+    const topHudEl = document.querySelector(".top-hud");
+    const dockEl = document.querySelector(".special-dock");
+
+    const topHudBottom = topHudEl ? topHudEl.getBoundingClientRect().bottom : 0;
+    if (this.isCompact) {
+      const dockTop = dockEl ? dockEl.getBoundingClientRect().top : h - 68;
+      return {
+        padTopPx: Math.min(h * 0.24, Math.max(76, topHudBottom + 10)),
+        padBottomPx: Math.min(h * 0.24, Math.max(72, h - dockTop + 14)),
+        padLeftPx: 10,
+        padRightPx: 10,
+      };
+    }
+
+    const dockLeft = dockEl ? dockEl.getBoundingClientRect().left : w - 108;
+    return {
+      padTopPx: Math.min(h * 0.18, Math.max(72, topHudBottom + 8)),
+      padBottomPx: 18,
+      padLeftPx: 22,
+      padRightPx: Math.min(w * 0.18, Math.max(106, w - dockLeft + 18)),
+    };
+  }
+
   private updateCameraFraming(): void {
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
     const aspect = this.camera.aspect;
     const fovRad = THREE.MathUtils.degToRad(this.camera.fov);
     const tanHalfV = Math.tan(fovRad / 2);
     const tanHalfH = tanHalfV * aspect;
 
-    // Bounding extents covering River + 5x5 Board + Ticket Hand + HUD breathing room
-    const topY = RIVER_Y + (CARD_H * RIVER_SCALE) / 2 + (this.isCompact ? 1.3 : 0.72);
-    const bottomY = HAND_Y - MOD_H / 2 - (this.isCompact ? 1.15 : 0.55);
-    const spanY = topY - bottomY;
-    const centerY = (topY + bottomY) / 2 + (this.isCompact ? 0.1 : 0.04);
+    // Exact world content bounds covering River, 5x5 grid, and scalloped ticket hand
+    const contentTopY = RIVER_Y + (CARD_H * RIVER_SCALE) / 2 + 0.16;
+    const contentBottomY = HAND_Y - MOD_H / 2 - 0.28;
+    const contentSpanY = contentTopY - contentBottomY;
+    const contentCenterY = (contentTopY + contentBottomY) / 2;
+    const contentSpanX = BOARD_WIDTH + 0.72;
 
-    // Extra side margin on desktop so scalloped stage & right-side barometer breathe cleanly
-    const spanX = this.isCompact ? BOARD_WIDTH + 0.96 : BOARD_WIDTH + 4.4;
-    const centerX = this.isCompact ? 0 : 0.15;
+    const { padTopPx, padBottomPx, padLeftPx, padRightPx } = this.measureSafeInsets(w, h);
+    const safeFracW = Math.max(0.4, (w - padLeftPx - padRightPx) / w);
+    const safeFracH = Math.max(0.4, (h - padTopPx - padBottomPx) / h);
 
-    const distForV = spanY / (2 * tanHalfV);
-    const distForH = spanX / (2 * tanHalfH);
-    const distance = Math.max(distForV, distForH) * (this.isWelcomeIdle ? 1.06 : 1.02);
+    const distForV = contentSpanY / safeFracH / (2 * tanHalfV);
+    const distForH = contentSpanX / safeFracW / (2 * tanHalfH);
+    const distance = Math.max(distForV, distForH) * (this.isWelcomeIdle ? 1.06 : 1.015);
 
-    this.baseCamTarget.set(centerX, centerY, 0);
-    this.baseCamPos.set(centerX, centerY - (this.isCompact ? 0.5 : 0.9), distance);
-
-    // Fit the 3-layer scalloped paper shadowbox around the exact visible frustum at z = 0
     const visibleHalfH = distance * tanHalfV;
     const visibleHalfW = distance * tanHalfH;
-    this.tabletop.updateFrameLayout(centerX, centerY, visibleHalfW, visibleHalfH, this.isCompact);
+
+    // Shift camera target so the playable content centers cleanly inside the unobstructed safe rectangle
+    const shiftYWorld = ((padTopPx - padBottomPx) / h) * visibleHalfH;
+    const shiftXWorld = ((padRightPx - padLeftPx) / w) * visibleHalfW;
+    const camTargetX = shiftXWorld;
+    const camTargetY = contentCenterY + shiftYWorld;
+
+    this.baseCamTarget.set(camTargetX, camTargetY, 0);
+    this.baseCamPos.set(camTargetX, camTargetY - (this.isCompact ? 0.32 : 0.72), distance);
+
+    // Keep 3-layer scalloped shadowbox framing the visible viewport
+    this.tabletop.updateFrameLayout(camTargetX, camTargetY, visibleHalfW, visibleHalfH, this.isCompact);
   }
 
   private tween(duration: number, update: (t: number) => void): Promise<void> {
@@ -1458,6 +1506,7 @@ export class TabletopDirector {
       this.rafId = null;
     }
     this.resizeObserver.disconnect();
+    window.visualViewport?.removeEventListener("resize", this.viewportResizeHandler);
     this.renderer.domElement.removeEventListener("webglcontextlost", this.contextLostHandler);
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.contextRestoredHandler);
     this.clearAllCards();

@@ -251,4 +251,40 @@ describe("CardCraft game engine", () => {
     expect(meta.stats.totalGamesPlayed).toBe(7);
     expect(fakeStorage.getItem(V2_STATS_KEY)).not.toBeNull();
   });
+
+  it("migrates legacy muted flag cleanly to independent music/sfx settings", () => {
+    const map = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        map.set(k, v);
+      },
+      removeItem: (k: string) => {
+        map.delete(k);
+      },
+      clear: () => map.clear(),
+      key: (i: number) => Array.from(map.keys())[i] ?? null,
+      get length() {
+        return map.size;
+      },
+    } as Storage;
+
+    fakeStorage.setItem(
+      V2_STATS_KEY,
+      JSON.stringify({
+        version: 2,
+        normalHighScore: 900,
+        hardHighScore: 200,
+        dailyHighScores: {},
+        muted: true,
+        stats: {},
+      }),
+    );
+
+    const meta = loadPersistedMeta(fakeStorage);
+    expect(meta.musicMuted).toBe(true);
+    expect(meta.sfxMuted).toBe(true);
+    expect(meta.musicVolume).toBe(0.45);
+    expect(meta.sfxVolume).toBe(0.85);
+  });
 });

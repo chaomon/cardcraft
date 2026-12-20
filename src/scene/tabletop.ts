@@ -265,9 +265,9 @@ export function createTabletopRig(
     updateFrameLayout(centerX, centerY, visibleHalfW, visibleHalfH, isCompact) {
       frameGroup.position.set(centerX, centerY, 0);
       if (isCompact) {
-        // Keep mobile portrait sides gracefully tucked at the outer edges so cards stay 100% open
-        const targetSX = Math.max(0.56, (visibleHalfW + 0.35) / baseHW);
-        const targetSY = Math.max(1.02, (visibleHalfH - 0.15) / baseHH);
+        // Keep mobile / split-screen sides pulled out so cards & tickets stay 100% unobstructed
+        const targetSX = Math.max(0.62, (visibleHalfW + 0.55) / baseHW);
+        const targetSY = Math.max(1.0, (visibleHalfH - 0.12) / baseHH);
         frameGroup.scale.set(targetSX, targetSY, 1);
       } else {
         // Lush storybook scalloped proscenium framing all 4 corners on desktop 16:9

@@ -25,12 +25,12 @@ interface HudOverlayProps {
   activeWave: number;
   isAnimating: boolean;
   isDevMode: boolean;
-  muted: boolean;
+  allMuted: boolean;
   selection: SelectionSnapshot;
   hoverPreview: MovePreview | null;
   historyOpen: boolean;
   onToggleHistory: () => void;
-  onToggleMute: () => void;
+  onToggleAudioPopover: () => void;
   onOpenModal: (modal: "stats" | "help" | "changelog") => void;
   onQuitToMenu: () => void;
   onSetInteractionMode: (mode: InteractionMode) => void;
@@ -46,12 +46,12 @@ export const HudOverlay = ({
   activeWave,
   isAnimating,
   isDevMode,
-  muted,
+  allMuted,
   selection,
   hoverPreview,
   historyOpen,
   onToggleHistory,
-  onToggleMute,
+  onToggleAudioPopover,
   onOpenModal,
   onQuitToMenu,
   onSetInteractionMode,
@@ -155,12 +155,13 @@ export const HudOverlay = ({
         <nav className="actions-paper-stack" aria-label="Game actions">
           <button
             className="hud-icon-btn"
-            onClick={onToggleMute}
-            title={muted ? "Unmute" : "Mute"}
-            aria-label={muted ? "Unmute audio" : "Mute audio"}
+            data-audio-trigger="true"
+            onClick={onToggleAudioPopover}
+            title="Audio Settings"
+            aria-label="Audio Settings"
           >
-            {muted ? <SoundOffIcon size={18} /> : <SoundOnIcon size={18} />}
-            <span>{muted ? "MUTE" : "SFX"}</span>
+            {allMuted ? <SoundOffIcon size={18} /> : <SoundOnIcon size={18} />}
+            <span>{allMuted ? "MUTE" : "AUDIO"}</span>
           </button>
           <button
             className="hud-icon-btn"

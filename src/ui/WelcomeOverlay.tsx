@@ -16,20 +16,20 @@ import {
 interface WelcomeOverlayProps {
   meta: PersistedMeta;
   savedRun: GameState | null;
-  muted: boolean;
+  allMuted: boolean;
   onStartMode: (mode: GameMode) => void;
   onResume: () => void;
-  onToggleMute: () => void;
+  onToggleAudioPopover: () => void;
   onOpenModal: (modal: "stats" | "help" | "changelog") => void;
 }
 
 export const WelcomeOverlay = ({
   meta,
   savedRun,
-  muted,
+  allMuted,
   onStartMode,
   onResume,
-  onToggleMute,
+  onToggleAudioPopover,
   onOpenModal,
 }: WelcomeOverlayProps) => {
   const dailyKey = getDailySeedLabel();
@@ -111,12 +111,13 @@ export const WelcomeOverlay = ({
           </button>
           <button
             className="mini-paper-btn"
-            onClick={onToggleMute}
-            title={muted ? "Unmute Audio" : "Mute Audio"}
-            aria-label={muted ? "Unmute Audio" : "Mute Audio"}
+            data-audio-trigger="true"
+            onClick={onToggleAudioPopover}
+            title="Audio Settings"
+            aria-label="Audio Settings"
           >
-            {muted ? <SoundOffIcon size={18} /> : <SoundOnIcon size={18} />}
-            <span>{muted ? "Muted" : "SFX"}</span>
+            {allMuted ? <SoundOffIcon size={18} /> : <SoundOnIcon size={18} />}
+            <span>{allMuted ? "Muted" : "Audio"}</span>
           </button>
         </div>
       </div>

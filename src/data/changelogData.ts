@@ -5,6 +5,15 @@ export interface ChangelogWeek {
 
 export const changelogData: ChangelogWeek[] = [
   {
+    week: "CardCraft v2.2 — Relaxing Music, Tactile SFX & Split-Screen Fix",
+    updates: [
+      "Added a relaxing procedural background soundtrack: warm felt piano, airy acoustic pad, and sparse kalimba motifs in sunlit F Major 9 (and a mellow D Dorian nocturne in Hard Mode).",
+      "Upgraded all sound effects with a shared wooden-studio room reverb, stereo panning, F-pentatonic harmonically locked chimes, cardstock flip snaps, twin silk swap swishes, two-stage scissors + paper tear Snip, and riffle-shuffle Redraw.",
+      "Added a compact Cut-Paper Audio popover with independent Music and SFX toggles and volume sliders.",
+      "Fixed modifier ticket overlap on foldable split-screen and short mobile viewports by switching camera framing to exact measured DOM safe-area insets.",
+    ],
+  },
+  {
     week: "CardCraft v2.1 — Cut-Paper Diorama Redesign",
     updates: [
       "Replaced corkboard, Post-it notes, washi tape, and cardboard with a cohesive Cut-Paper Diorama (Storybook Pop-Up) theme.",

@@ -25,6 +25,7 @@ import {
   savePersistedMeta,
   type PersistedMeta,
 } from "../state/persistence";
+import { AudioPopover } from "./AudioPopover";
 import { FloatingCallouts } from "./FloatingCallouts";
 import { HudOverlay } from "./HudOverlay";
 import { ChangelogModal, GameOverModal, HowToPlayModal, StatsModal } from "./Modals";
@@ -60,6 +61,7 @@ export const App = () => {
   const [callouts, setCallouts] = useState<ScreenCallout[]>([]);
   const [activeModal, setActiveModal] = useState<ModalKind>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [audioOpen, setAudioOpen] = useState(false);
   const [isDevMode] = useState(() => {
     try {
       return new URLSearchParams(window.location.search).get("dev") === "true";
@@ -67,6 +69,14 @@ export const App = () => {
       return false;
     }
   });
+
+  const updateMeta = useCallback((patch: Partial<PersistedMeta>) => {
+    const nextMeta = { ...metaRef.current, ...patch };
+    nextMeta.muted = nextMeta.musicMuted && nextMeta.sfxMuted;
+    metaRef.current = nextMeta;
+    setMeta(nextMeta);
+    savePersistedMeta(nextMeta);
+  }, []);
 
   const commitAction = useCallback(async (actionFn: (curr: GameState) => ReturnType<typeof playValueOrSuitModifier>) => {
     const curr = stateRef.current;
@@ -101,12 +111,26 @@ export const App = () => {
     setActiveWave(0);
   }, []);
 
+  // Re-measure HUD safe-area rects whenever scene changes (Welcome ↔ Game)
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      directorRef.current?.refreshFraming();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [scene]);
+
   // Initialize SoundEngine & Three.js TabletopDirector once
   useEffect(() => {
     const host = canvasHostRef.current;
     if (!host) return;
 
-    const sound = new SoundEngine(metaRef.current.muted);
+    const initialMeta = metaRef.current;
+    const sound = new SoundEngine({
+      musicMuted: initialMeta.musicMuted,
+      sfxMuted: initialMeta.sfxMuted,
+      musicVolume: initialMeta.musicVolume,
+      sfxVolume: initialMeta.sfxVolume,
+    });
     soundRef.current = sound;
 
     const director = new TabletopDirector(host, sound, {
@@ -149,7 +173,6 @@ export const App = () => {
     director.setDevMode(isDevMode);
     directorRef.current = director;
 
-    // Show a lively background tabletop on the Welcome screen
     const showcase = loadActiveRun() ?? createGame("normal", "welcome-showcase");
     director.setWelcomeIdle(true);
     director.syncStateImmediate(showcase);
@@ -162,11 +185,13 @@ export const App = () => {
     };
   }, [commitAction, isDevMode]);
 
-  // Escape key closes modals or cancels selection/snip
+  // Escape key closes modals, audio popover, history, or cancels active selection
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (activeModal) {
+        if (audioOpen) {
+          setAudioOpen(false);
+        } else if (activeModal) {
           setActiveModal(null);
         } else if (historyOpen) {
           setHistoryOpen(false);
@@ -177,11 +202,12 @@ export const App = () => {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeModal, historyOpen]);
+  }, [activeModal, historyOpen, audioOpen]);
 
   const handleStartMode = useCallback((mode: GameMode) => {
     soundRef.current?.unlock();
-    soundRef.current?.playSelect();
+    soundRef.current?.setGameMode(mode);
+    soundRef.current?.playButtonClick();
     const seed = mode === "daily" ? getDailySeedLabel() : undefined;
     const fresh = createGame(mode, seed);
     stateRef.current = fresh;
@@ -191,6 +217,7 @@ export const App = () => {
     setActiveWave(0);
     setHistoryOpen(false);
     setActiveModal(null);
+    setAudioOpen(false);
     setScene("game");
 
     const nextMeta = mergeRunIntoMeta(metaRef.current, fresh, 0, 0, true);
@@ -205,10 +232,11 @@ export const App = () => {
   }, []);
 
   const handleResume = useCallback(() => {
-    soundRef.current?.unlock();
-    soundRef.current?.playSelect();
     const existing = loadActiveRun();
     if (!existing) return;
+    soundRef.current?.unlock();
+    soundRef.current?.setGameMode(existing.mode);
+    soundRef.current?.playButtonClick();
     stateRef.current = existing;
     setGameState(existing);
     setDisplayScore(existing.score);
@@ -216,6 +244,7 @@ export const App = () => {
     setActiveWave(0);
     setHistoryOpen(false);
     setActiveModal(null);
+    setAudioOpen(false);
     setScene("game");
     directorRef.current?.setWelcomeIdle(false);
     directorRef.current?.syncStateImmediate(existing);
@@ -224,22 +253,76 @@ export const App = () => {
   const handleQuitToMenu = useCallback(() => {
     if (isAnimatingRef.current) return;
     soundRef.current?.playCancel();
+    soundRef.current?.setGameMode("normal");
     setScene("welcome");
     setHistoryOpen(false);
+    setAudioOpen(false);
     setHoverPreview(null);
     setSelection(EMPTY_SELECTION);
     setSavedRun(loadActiveRun());
     directorRef.current?.setWelcomeIdle(true);
   }, []);
 
-  const handleToggleMute = useCallback(() => {
-    const nextMuted = !metaRef.current.muted;
-    soundRef.current?.setMuted(nextMuted);
-    if (!nextMuted) soundRef.current?.playSelect();
-    const nextMeta = { ...metaRef.current, muted: nextMuted };
-    metaRef.current = nextMeta;
-    setMeta(nextMeta);
-    savePersistedMeta(nextMeta);
+  const handleToggleAudioPopover = useCallback(() => {
+    soundRef.current?.unlock();
+    soundRef.current?.playButtonClick();
+    setAudioOpen((prev) => !prev);
+  }, []);
+
+  const handleToggleMusic = useCallback(() => {
+    const nextMuted = !metaRef.current.musicMuted;
+    soundRef.current?.unlock();
+    soundRef.current?.setMusicMuted(nextMuted);
+    if (!nextMuted && metaRef.current.musicVolume <= 0.01) {
+      soundRef.current?.setMusicVolume(0.45);
+      updateMeta({ musicMuted: false, musicVolume: 0.45 });
+    } else {
+      updateMeta({ musicMuted: nextMuted });
+    }
+    soundRef.current?.playButtonClick();
+  }, [updateMeta]);
+
+  const handleToggleSfx = useCallback(() => {
+    const nextMuted = !metaRef.current.sfxMuted;
+    soundRef.current?.setSfxMuted(nextMuted);
+    if (!nextMuted) {
+      soundRef.current?.unlock();
+      if (metaRef.current.sfxVolume <= 0.01) {
+        soundRef.current?.setSfxVolume(0.85);
+        updateMeta({ sfxMuted: false, sfxVolume: 0.85 });
+      } else {
+        updateMeta({ sfxMuted: false });
+      }
+      soundRef.current?.playButtonClick();
+    } else {
+      updateMeta({ sfxMuted: true });
+    }
+  }, [updateMeta]);
+
+  const handleMusicVolume = useCallback(
+    (vol: number) => {
+      soundRef.current?.unlock();
+      soundRef.current?.setMusicVolume(vol);
+      soundRef.current?.setMusicMuted(vol <= 0.001);
+      updateMeta({ musicVolume: vol, musicMuted: vol <= 0.001 });
+    },
+    [updateMeta],
+  );
+
+  const handleSfxVolume = useCallback(
+    (vol: number) => {
+      soundRef.current?.setSfxVolume(vol);
+      soundRef.current?.setSfxMuted(vol <= 0.001);
+      updateMeta({ sfxVolume: vol, sfxMuted: vol <= 0.001 });
+    },
+    [updateMeta],
+  );
+
+  const handleOpenModal = useCallback((m: Exclude<ModalKind, null>) => {
+    soundRef.current?.unlock();
+    soundRef.current?.playButtonClick();
+    setAudioOpen(false);
+    setActiveModal(m);
   }, []);
 
   const handleSetInteractionMode = useCallback((mode: InteractionMode) => {
@@ -260,6 +343,7 @@ export const App = () => {
   const isNewBest = Boolean(
     gameState && gameState.isGameOver && gameState.score > 0 && gameState.score >= bestScore,
   );
+  const allMuted = meta.musicMuted && meta.sfxMuted;
 
   return (
     <div className="app-shell">
@@ -269,11 +353,11 @@ export const App = () => {
         <WelcomeOverlay
           meta={meta}
           savedRun={savedRun}
-          muted={meta.muted}
+          allMuted={allMuted}
           onStartMode={handleStartMode}
           onResume={handleResume}
-          onToggleMute={handleToggleMute}
-          onOpenModal={(m) => setActiveModal(m)}
+          onToggleAudioPopover={handleToggleAudioPopover}
+          onOpenModal={handleOpenModal}
         />
       )}
 
@@ -287,13 +371,17 @@ export const App = () => {
             activeWave={activeWave}
             isAnimating={isAnimating}
             isDevMode={isDevMode}
-            muted={meta.muted}
+            allMuted={allMuted}
             selection={selection}
             hoverPreview={hoverPreview}
             historyOpen={historyOpen}
-            onToggleHistory={() => setHistoryOpen((o) => !o)}
-            onToggleMute={handleToggleMute}
-            onOpenModal={(m) => setActiveModal(m)}
+            onToggleHistory={() => {
+              soundRef.current?.unlock();
+              soundRef.current?.playButtonClick();
+              setHistoryOpen((o) => !o);
+            }}
+            onToggleAudioPopover={handleToggleAudioPopover}
+            onOpenModal={handleOpenModal}
             onQuitToMenu={handleQuitToMenu}
             onSetInteractionMode={handleSetInteractionMode}
             onCancelSelection={() => directorRef.current?.clearSelection()}
@@ -309,6 +397,21 @@ export const App = () => {
             />
           )}
         </>
+      )}
+
+      {audioOpen && (
+        <AudioPopover
+          musicMuted={meta.musicMuted}
+          sfxMuted={meta.sfxMuted}
+          musicVolume={meta.musicVolume}
+          sfxVolume={meta.sfxVolume}
+          placement={scene === "welcome" ? "welcome" : "top-right"}
+          onToggleMusic={handleToggleMusic}
+          onToggleSfx={handleToggleSfx}
+          onMusicVolume={handleMusicVolume}
+          onSfxVolume={handleSfxVolume}
+          onClose={() => setAudioOpen(false)}
+        />
       )}
 
       {activeModal === "help" && (
